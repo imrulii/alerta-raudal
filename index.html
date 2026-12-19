@@ -294,6 +294,25 @@ input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--pr
 .swatch.rep { background: #ea580c; border-radius: 3px; transform: rotate(45deg); }
 .swatch.me { background: var(--user); }
 
+/* Pronóstico corto (Open-Meteo) */
+.nowcast { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); }
+.nowcast.wet { border-color: var(--primary); }
+.nc-head { display: flex; justify-content: space-between; gap: var(--s-2); align-items: baseline; }
+.nc-head .muted { font-size: .8rem; }
+.nc-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 44px; margin-top: var(--s-2); }
+.nc-bars span { display: block; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
+.nc-bars span.dry { background: var(--border); }
+.nc-axis { display: flex; justify-content: space-between; font-size: .75rem; margin-top: 2px; }
+
+/* Modo manejo */
+#driveBar { display: none; position: absolute; z-index: 1003; left: calc(var(--safe-l) + var(--s-3)); right: calc(var(--safe-r) + var(--s-3)); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); gap: var(--s-2); }
+#driveBar .btn { flex: 1; min-height: 64px; font-size: 1.1rem; justify-content: center; gap: 8px; box-shadow: var(--shadow-md); }
+#driveBar .btn[aria-pressed="false"] { opacity: .6; }
+body.drive #driveBar { display: flex; }
+body.drive #sheet, body.drive .cta, body.drive .fab-col, body.drive .leaflet-control-zoom { display: none !important; }
+body.drive #alertBar { font-size: 1.35rem; }
+body.drive #alertBar .icon { --icon: 34px; }
+
 /* Listas */
 ul.list { list-style: none; margin: 0; padding: 0; }
 ul.list li { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
@@ -408,6 +427,8 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M16.9 11.2A10 10 0 0 1 19 12.9M12 20h.01"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h14l2 5v5"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
 </svg>
 
@@ -452,6 +473,12 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
     </div>
   </div>
 
+  <div id="driveBar" role="toolbar" aria-label="Modo manejo">
+    <button type="button" class="btn" id="driveVoice" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span>Voz</span></button>
+    <a class="btn" id="driveWaze" href="https://waze.com/ul" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Waze</span></a>
+    <button type="button" class="btn danger" id="driveExit"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Salir</span></button>
+  </div>
+
   <div id="pickHint" role="status">
     <span>Tocá el mapa donde está el raudal</span>
     <button type="button" class="btn quiet" id="pickCancel">Cancelar</button>
@@ -460,6 +487,9 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
   <div class="fab-col">
     <button type="button" class="fab" id="radarFab" aria-pressed="true" aria-label="Mostrar u ocultar radar de lluvia" title="Radar de lluvia">
       <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+    </button>
+    <button type="button" class="fab" id="driveBtn" aria-pressed="false" aria-label="Modo manejo" title="Modo manejo">
+      <svg class="icon" aria-hidden="true"><use href="#i-car"/></svg>
     </button>
     <button type="button" class="fab" id="locateBtn" aria-pressed="false" aria-label="Mi ubicación" title="Mi ubicación">
       <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>
@@ -511,12 +541,18 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <svg class="icon" aria-hidden="true"><use href="#i-rain"/></svg>
         <div><strong id="rainTitle">Lluvia cerca tuyo</strong><div class="muted" id="rainStatus">Activá «Mi ubicación» para ver si hay lluvia en el radar cerca tuyo.</div></div>
       </div>
+      <div class="nowcast" id="nowcast" aria-live="polite">
+        <div class="nc-head"><strong id="ncTitle">Próximas 3 horas</strong><span class="muted" id="ncStamp"></span></div>
+        <div class="muted" id="ncText">Cargando el pronóstico…</div>
+        <div class="nc-bars" id="ncBars" aria-hidden="true"></div>
+        <div class="nc-axis muted" id="ncAxis" aria-hidden="true"></div>
+      </div>
       <div class="legend" aria-label="Referencias del mapa">
         <span><span class="swatch crit" aria-hidden="true"></span>Punto crítico</span>
         <span><span class="swatch rep" aria-hidden="true"></span>Reporte (vence a las 3 h)</span>
         <span><span class="swatch me" aria-hidden="true"></span>Vos</span>
       </div>
-      <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.</p>
+      <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Pronóstico de las próximas horas: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (modelo, no observación).</p>
     </div>
 
     <!-- ===== Puntos críticos ===== -->
@@ -640,6 +676,17 @@ const CONFIG = {
 
   // Alertas oficiales (ver sección ALERTAS OFICIALES más abajo)
   OFFICIAL_REFRESH_MS: 15 * 60 * 1000,
+
+  // Pronóstico corto: Open-Meteo (gratis, sin clave, con CORS, uso no comercial con atribución).
+  // Por privacidad se manda una posición REDONDEADA a 0,1° (~11 km), nunca la exacta.
+  NOWCAST_URL: "https://api.open-meteo.com/v1/forecast",
+  NOWCAST_REFRESH_MS: 30 * 60 * 1000,
+  NOWCAST_ROUND_DEG: 0.1,
+
+  // "Raudal adelante": se mira en la dirección en que te movés.
+  AHEAD_M: 1500,                  // hasta 1,5 km adelante
+  AHEAD_ANGLE_DEG: 30,            // ±30° respecto de tu rumbo
+  AHEAD_MIN_SPEED_MS: 3,          // sólo si vas a más de ~11 km/h
   AVISO_URL: "aviso.json",          // lo genera GitHub Actions cada ~30 min (herramientas/aviso-dmh.mjs)
   AVISO_MAX_AGE_H: 24,              // un aviso emitido hace más de 24 h se muestra como "anterior"
   VERSION_URL: "version.json",      // cambia sólo cuando se publica código nuevo
@@ -723,6 +770,13 @@ function haversine(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
+/** Rumbo en grados (0 = norte) de 1 a 2. */
+function bearing(lat1, lng1, lat2, lng2) {
+  const r = Math.PI / 180, y = Math.sin((lng2 - lng1) * r) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lng2 - lng1) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 async function fetchJson(url, retries = 1) {
@@ -1099,8 +1153,22 @@ const Geo = {
   },
 
   onPos(p) {
-    const first = !this.pos;
-    this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+    const first = !this.pos, prev = this.pos;
+    const now = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now(), heading: null, speed: null };
+    // Rumbo y velocidad: los da el GPS si está en movimiento; si no, se calculan
+    // con la posición anterior (sólo si te moviste más que el error del GPS).
+    if (Number.isFinite(p.coords.speed)) now.speed = p.coords.speed;
+    if (Number.isFinite(p.coords.heading) && now.speed > 0.5) now.heading = p.coords.heading;
+    if (prev) {
+      const d = haversine(prev.lat, prev.lng, now.lat, now.lng), dt = (now.at - prev.at) / 1000;
+      if (d > Math.max(15, now.acc) && dt > 0) {
+        if (now.speed === null) now.speed = d / dt;
+        if (now.heading === null) now.heading = bearing(prev.lat, prev.lng, now.lat, now.lng);
+      } else if (now.heading === null && prev.heading !== null && now.at - prev.at < 20000) {
+        now.heading = prev.heading; if (now.speed === null) now.speed = prev.speed;
+      }
+    }
+    this.pos = now;
     this.setButton("on");
     if (map) {
       const ll = [this.pos.lat, this.pos.lng];
@@ -1115,7 +1183,8 @@ const Geo = {
       if (!this.centeredOnce) { map.setView(ll, Math.max(map.getZoom(), 15)); this.centeredOnce = true; }
     }
     renderDistances();
-    if (first) Proximity.check();
+    if (first) { Proximity.check(); Nowcast.load(); }
+    else if (Drive.active && now.at - (Proximity.lastCheck || 0) > 5000) Proximity.check(); // en modo manejo, más seguido
   },
 
   onErr(e) {
@@ -1124,6 +1193,8 @@ const Geo = {
       2: "No se pudo obtener tu ubicación (sin señal de GPS).",
       3: "La ubicación tardó demasiado. Reintentá al aire libre.",
     };
+    // Un corte breve de GPS con una posición reciente no se avisa (molesta al manejar).
+    if (e.code !== 1 && this.pos && Date.now() - this.pos.at < 60000) return;
     toast(msgs[e.code] || "Error de ubicación.");
     if (e.code === 1 || !this.pos) this.stop();
   },
@@ -1138,6 +1209,7 @@ const Proximity = {
 
   async check() {
     const pos = Geo.pos;
+    this.lastCheck = Date.now();
     if (!pos) { this.render(null); return; }
     // Punto crítico o reporte activo más cercano
     let nearest = null;
@@ -1159,7 +1231,22 @@ const Proximity = {
 
     const close = nearest && nearest.d <= CONFIG.PROXIMITY_M ? nearest : null;
     const raining = rain && (rain.here || rain.near);
-    if (close && raining) {
+    // Raudal en tu camino: adelante, dentro de ±30° de tu rumbo, hasta 1,5 km.
+    let ahead = null;
+    if (!close && pos.heading !== null && pos.speed >= CONFIG.AHEAD_MIN_SPEED_MS) {
+      for (const c of candidates) {
+        const d = haversine(pos.lat, pos.lng, c.lat, c.lng);
+        if (d > CONFIG.AHEAD_M || d <= CONFIG.PROXIMITY_M) continue;
+        if (angleDiff(bearing(pos.lat, pos.lng, c.lat, c.lng), pos.heading) > CONFIG.AHEAD_ANGLE_DEG) continue;
+        if (!ahead || d < ahead.d) ahead = { ...c, d };
+      }
+    }
+    if (ahead) {
+      const dist = ahead.d < 950 ? Math.round(ahead.d / 100) * 100 + " m" : fmtDist(ahead.d);
+      this.render({ level: raining ? "red" : "yellow", label: raining ? "Raudal adelante" : "Adelante en tu camino", key: "ahead:" + ahead.name,
+        text: `A ${dist} en tu dirección: ${ahead.name}.${raining ? " Hay lluvia en el radar: buscá otro camino." : " Si llueve, buscá otro camino."}`,
+        say: `${raining ? "Atención. " : ""}A ${dist.replace(" m", " metros").replace(" km", " kilómetros")}, ${ahead.name}.${raining ? " Hay lluvia. Buscá otro camino." : ""}` });
+    } else if (close && raining) {
       this.render({ level: "red", label: "Riesgo alto", key: "red:" + close.name, text: `Estás cerca de ${close.name} (${fmtDist(close.d)}) y hay lluvia en el radar${rain.here ? " sobre tu zona" : ` a menos de ${CONFIG.RAIN_NEAR_KM} km`}. Evitá esta zona.` });
     } else if (close) {
       this.render({ level: "yellow", label: "Precaución", key: "yellow:" + close.name, text: `Estás cerca de ${close.name}. Si llueve, evitá esta zona.` });
@@ -1174,6 +1261,7 @@ const Proximity = {
     const bar = $("#alertBar");
     if (!a || a.key === this.dismissedKey) { bar.className = ""; this.current = a ? this.current : null; return; }
     const same = this.current && this.current.key === a.key && bar.classList.contains("show");
+    if (!same && (!this.current || this.current.key !== a.key)) Drive.say(a.say || `${a.label}. ${a.text}`);
     this.current = a;
     if (!same) bar.className = "show lvl-" + a.level;
     $("#alertLevel").textContent = a.label;
@@ -1574,6 +1662,117 @@ const Official = {
 };
 
 /* =====================================================================
+   PRONÓSTICO CORTO — próximas 3 horas (Open-Meteo)
+   ---------------------------------------------------------------------
+   Pasos de 15 min (minutely_15) con lluvia en mm y probabilidad. Es un
+   MODELO, no una observación: complementa al radar, no lo reemplaza.
+   Privacidad: se manda la posición redondeada a ~11 km (o el centro del
+   mapa por defecto si no activaste la ubicación).
+   ===================================================================== */
+const Nowcast = {
+  lastKey: null, lastAt: 0,
+  where() {
+    const p = Geo.pos || { lat: CONFIG.DEFAULT_CENTER[0], lng: CONFIG.DEFAULT_CENTER[1] };
+    const r = (v) => (Math.round(v / CONFIG.NOWCAST_ROUND_DEG) * CONFIG.NOWCAST_ROUND_DEG).toFixed(2);
+    return { lat: r(p.lat), lng: r(p.lng) };
+  },
+  async load(force) {
+    const w = this.where(), key = w.lat + "," + w.lng;
+    if (!force && key === this.lastKey && Date.now() - this.lastAt < CONFIG.NOWCAST_REFRESH_MS - 1000) return;
+    this.lastKey = key; this.lastAt = Date.now();
+    const q = new URLSearchParams({ latitude: w.lat, longitude: w.lng, minutely_15: "precipitation,precipitation_probability",
+      forecast_minutely_15: "13", timezone: CONFIG.TZ });
+    try {
+      const d = await fetchJson(CONFIG.NOWCAST_URL + "?" + q);
+      const m = d.minutely_15 || {}, now = Date.now();
+      // Horas locales "YYYY-MM-DDTHH:MM" → ms con el desfase que informa la API.
+      const toMs = (t) => Date.parse(t + ":00Z") - (d.utc_offset_seconds || 0) * 1000;
+      const slots = (m.time || []).map((t, i) => ({ t: toMs(t), mm: +m.precipitation[i] || 0, p: +m.precipitation_probability[i] || 0 }))
+        .filter((x) => x.t + 15 * 60e3 > now).slice(0, 12);
+      if (!slots.length) throw new Error("sin datos");
+      this.render(slots);
+    } catch (e) {
+      console.warn("Pronóstico corto no disponible:", e);
+      $("#ncText").textContent = "El pronóstico de las próximas horas no está disponible ahora.";
+      $("#ncBars").replaceChildren(); $("#ncAxis").replaceChildren(); $("#ncStamp").textContent = "";
+    }
+  },
+  label(mmh) { return mmh >= 7.6 ? "lluvia fuerte" : mmh >= 2.5 ? "lluvia moderada" : "lluvia débil"; },
+  render(slots) {
+    const wet = slots.filter((x) => x.mm >= 0.1);
+    const maxP = Math.max(...slots.map((x) => x.p));
+    let txt;
+    if (wet.length) {
+      const first = wet[0], peak = wet.reduce((a, b) => (b.mm > a.mm ? b : a));
+      const start = first.t <= Date.now() ? "ahora" : "desde las " + fmtTime(first.t);
+      txt = `Se espera ${this.label(peak.mm * 4)} ${start} (máximo ~${(peak.mm * 4).toFixed(1).replace(".", ",")} mm/h a las ${fmtTime(peak.t)}).`;
+    } else if (maxP >= 50) {
+      txt = `No se espera lluvia en cantidad, pero la probabilidad llega a ${maxP}%.`;
+    } else {
+      txt = "Sin lluvia prevista en las próximas 3 horas.";
+    }
+    $("#nowcast").classList.toggle("wet", wet.length > 0);
+    $("#ncText").textContent = txt + (Geo.pos ? "" : " (zona: Gran Asunción)");
+    $("#ncStamp").textContent = "actualizado " + fmtTime(Date.now());
+    const max = Math.max(2.5, ...slots.map((x) => x.mm * 4));
+    $("#ncBars").replaceChildren(...slots.map((x) => el("span", { class: x.mm >= 0.1 ? "" : "dry",
+      style: `height:${Math.max(4, Math.round((x.mm * 4 / max) * 100))}%`, title: `${fmtTime(x.t)}: ${(x.mm * 4).toFixed(1)} mm/h, ${x.p}%` })));
+    $("#ncAxis").replaceChildren(el("span", { text: fmtTime(slots[0].t) }), el("span", { text: fmtTime(slots[Math.floor(slots.length / 2)].t) }), el("span", { text: fmtTime(slots[slots.length - 1].t + 15 * 60e3) }));
+  },
+};
+
+/* =====================================================================
+   MODO MANEJO
+   ---------------------------------------------------------------------
+   Pantalla simple con botones grandes, avisos por voz y la pantalla
+   siempre encendida (Wake Lock, donde el navegador lo permite). No se
+   puede forzar a Waze o Google Maps a evitar un punto: el botón abre Waze,
+   que recalcula con los reportes de su comunidad.
+   ===================================================================== */
+const Drive = {
+  active: false, voice: true, lock: null,
+  async toggle(on = !this.active) {
+    this.active = on;
+    document.body.classList.toggle("drive", on);
+    $("#driveBtn").setAttribute("aria-pressed", String(on));
+    if (on) {
+      if (Geo.watchId === null) Geo.toggle();
+      await this.keepAwake();
+      this.say("Modo manejo activado. Te aviso si hay un raudal en tu camino.");
+      Proximity.check();
+    } else {
+      if (this.lock) { try { await this.lock.release(); } catch (e) {} this.lock = null; }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+    }
+    if (map) setTimeout(() => map.invalidateSize(), 50);
+  },
+  async keepAwake() {
+    if (!this.active || !("wakeLock" in navigator)) return;
+    try { this.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* sin batería suficiente o no permitido */ }
+  },
+  say(text) {
+    if (!this.active || !this.voice || !("speechSynthesis" in window) || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "es-ES";
+    const v = speechSynthesis.getVoices().find((x) => /^es(-|_)(PY|AR|419|US|MX)/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^es/i.test(x.lang));
+    if (v) { u.voice = v; u.lang = v.lang; }
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  },
+  init() {
+    $("#driveBtn").addEventListener("click", () => this.toggle());
+    $("#driveExit").addEventListener("click", () => this.toggle(false));
+    $("#driveVoice").addEventListener("click", (e) => {
+      this.voice = !this.voice;
+      e.currentTarget.setAttribute("aria-pressed", String(this.voice));
+      if (!this.voice && "speechSynthesis" in window) speechSynthesis.cancel();
+      else this.say("Voz activada.");
+    });
+    // El Wake Lock se suelta al cambiar de app: se vuelve a pedir al regresar.
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") this.keepAwake(); });
+  },
+};
+
+/* =====================================================================
    VERSIÓN NUEVA
    ---------------------------------------------------------------------
    GitHub Actions publica version.json con el commit del código. Si cambia
@@ -1718,6 +1917,9 @@ function initManifest() {
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
   Version.init();
+  Drive.init();
+  Nowcast.load();
+  setInterval(() => Nowcast.load(), CONFIG.NOWCAST_REFRESH_MS);
   setInterval(() => Proximity.check(), CONFIG.PROXIMITY_CHECK_MS);
   setInterval(() => { Reports.render(); }, 60 * 1000); // actualiza "hace X min" y vencimientos
 })();
