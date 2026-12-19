@@ -151,6 +151,15 @@ main { position: relative; flex: 1; min-height: 0; }
 .disclaimer .icon { --icon: 16px; }
 .netbanner { display: none; background: var(--fg); color: var(--bg); font-size: .85rem; font-weight: 600; padding: 8px 12px; border-radius: var(--r-md); }
 .netbanner.show { display: flex; gap: 8px; align-items: center; }
+.updbanner { display: none; align-items: center; gap: var(--s-3); background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: .9rem; padding: 6px 6px 6px 14px; border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+.updbanner.show { display: flex; animation: drop var(--t-med) var(--ease); }
+.updbanner span { flex: 1; }
+.updbanner .btn { min-height: 40px; background: var(--surface); color: var(--fg); border-color: transparent; }
+.aviso dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 10px; font-size: .88rem; }
+.aviso dt { font-weight: 700; color: var(--muted); }
+.aviso dd { margin: 0; }
+.aviso .lead { font-weight: 700; margin: 6px 0 4px; }
+.aviso.calm { border-left-color: var(--ok) !important; }
 
 /* ---------- Banner de alerta de proximidad ---------- */
 #alertBar {
@@ -428,6 +437,10 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
       <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
       Referencia informativa. No cruces calles con agua. Seguí las alertas oficiales.
     </div>
+    <div id="updBanner" class="updbanner" role="status">
+      <span>Hay una versión nueva de la app.</span>
+      <button type="button" class="btn" id="updBtn">Recargar</button>
+    </div>
     <div id="netBanner" class="netbanner" role="status">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-wifi-off"/></svg>
       Sin conexión: el mapa, el radar y las alertas pueden no actualizarse.
@@ -526,13 +539,13 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
 
     <!-- ===== Alertas oficiales y fuentes ===== -->
     <div role="tabpanel" id="tp-alertas" aria-labelledby="tab-alertas" hidden>
-      <div class="card" style="border-left:5px solid var(--danger)">
+      <div class="card aviso" id="avisoCard" style="border-left:5px solid var(--danger)">
         <div class="row" style="align-items:flex-start">
           <svg class="icon" aria-hidden="true" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg>
-          <div style="flex:1">
-            <strong>Aviso meteorológico vigente (DMH)</strong>
-            <p class="muted" style="margin:4px 0 10px">La DMH no publica su aviso en un formato que esta página pueda leer. Abrilo en el sitio oficial:</p>
-            <a class="btn danger" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso de la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+          <div style="flex:1;min-width:0">
+            <strong id="avisoTitle">Aviso meteorológico vigente (DMH)</strong>
+            <div id="avisoBody"><p class="muted" style="margin:4px 0 10px">Leyendo el aviso de la DMH…</p></div>
+            <a class="btn danger" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso en la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
           </div>
         </div>
       </div>
@@ -614,7 +627,7 @@ const CONFIG = {
   RADAR_OPACITY: 0.7,
   RADAR_REFRESH_MS: 5 * 60 * 1000,
   RADAR_ANIM_MS: 700,
-  FETCH_TIMEOUT_MS: 10000,
+  FETCH_TIMEOUT_MS: 15000,
 
   PROXIMITY_M: 500,               // aviso si estás a menos de 500 m
   PROXIMITY_CHECK_MS: 30 * 1000,  // cada ~30 s
@@ -627,6 +640,10 @@ const CONFIG = {
 
   // Alertas oficiales (ver sección ALERTAS OFICIALES más abajo)
   OFFICIAL_REFRESH_MS: 15 * 60 * 1000,
+  AVISO_URL: "aviso.json",          // lo genera GitHub Actions cada ~30 min (herramientas/aviso-dmh.mjs)
+  AVISO_MAX_AGE_H: 24,              // un aviso emitido hace más de 24 h se muestra como "anterior"
+  VERSION_URL: "version.json",      // cambia sólo cuando se publica código nuevo
+  VERSION_CHECK_MS: 10 * 60 * 1000,
   OFFICIAL_ITEMS: 5,
   OFFICIAL_HOT_HOURS: 24,         // marca como "nuevo" lo publicado en las últimas 24 h
   OFFICIAL_HOT_WORDS: /aviso|alerta|especial|tormenta|evento|inundaci|crecida|incremento|emergencia|lluvias? intensas/i,
@@ -708,7 +725,15 @@ function haversine(lat1, lng1, lat2, lng2) {
 }
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
-async function fetchJson(url) {
+async function fetchJson(url, retries = 1) {
+  try { return await fetchJsonOnce(url); }
+  catch (e) {
+    // Un reintento: los sitios oficiales a veces tardan en la primera respuesta.
+    if (retries > 0 && navigator.onLine !== false) { await new Promise((r) => setTimeout(r, 1500)); return fetchJson(url, retries - 1); }
+    throw e;
+  }
+}
+async function fetchJsonOnce(url) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
   try {
@@ -1496,13 +1521,81 @@ const Official = {
     }
   },
 
+  /**
+   * Aviso vigente de la DMH. La página de avisos no permite que otra web la
+   * lea (sin CORS), así que GitHub Actions la lee cada ~30 min y publica
+   * aviso.json junto a la app (herramientas/aviso-dmh.mjs). Sin ese archivo
+   * (por ejemplo, al abrir la app en local) queda sólo el botón al sitio.
+   */
+  async loadAviso() {
+    const body = $("#avisoBody"), card = $("#avisoCard"), title = $("#avisoTitle");
+    this.hot.aviso = 0;
+    try {
+      const a = await fetchJson(CONFIG.AVISO_URL, 0);
+      if (!a || !a.ok) throw new Error((a && a.error) || "sin datos");
+      const t = Date.parse(a.emitido);
+      const fresh = Number.isFinite(t) && Date.now() - t < CONFIG.AVISO_MAX_AGE_H * 3600e3;
+      const leido = Date.parse(a.leido);
+      const stamp = el("p", { class: "muted", style: "font-size:.8rem;margin:0 0 10px",
+        text: "Revisado por última vez " + (Number.isFinite(leido) ? ago(leido) : "") + " · fuente: meteorologia.gov.py" });
+      if (!a.vigente) {
+        card.classList.add("calm");
+        title.textContent = "Aviso meteorológico (DMH)";
+        body.replaceChildren(el("p", { class: "lead", text: a.titulo || "La DMH no tiene un aviso publicado en este momento." }), stamp);
+        return;
+      }
+      card.classList.toggle("calm", !fresh);
+      title.textContent = fresh ? "Aviso meteorológico vigente (DMH)" : "Último aviso de la DMH (puede haber vencido)";
+      const rows = [["Emitido", [a.fecha, a.hora].filter(Boolean).join(" · ")], ["Zona", a.zona], ["Departamentos", a.departamentos]]
+        .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
+      const nodes = [el("p", { class: "lead", text: a.titulo }), a.descripcion ? el("p", { style: "margin:0", text: a.descripcion }) : null, el("dl", {}, ...rows)];
+      if (fresh && a.afectaGranAsuncion) {
+        nodes.unshift(el("span", { class: "tag hot", text: "INCLUYE GRAN ASUNCIÓN" }));
+        this.hot.aviso = 1;
+      }
+      body.replaceChildren(...nodes, stamp);
+    } catch (e) {
+      console.warn("Aviso DMH (aviso.json) no disponible:", e);
+      card.classList.remove("calm");
+      title.textContent = "Aviso meteorológico vigente (DMH)";
+      body.replaceChildren(el("p", { class: "muted", style: "margin:4px 0 10px", text: "No se pudo leer el aviso desde la app. Abrilo en el sitio oficial:" }));
+    }
+  },
+
   async refresh() {
-    await Promise.allSettled([this.loadForecast(), this.loadDmh(), this.loadSen()]);
-    const n = this.hot.dmh + this.hot.sen;
+    this.lastRefresh = Date.now();
+    await Promise.allSettled([this.loadAviso(), this.loadForecast(), this.loadDmh(), this.loadSen()]);
+    const n = this.hot.dmh + this.hot.sen + (this.hot.aviso || 0);
     const b = $("#alertsBadge");
     b.hidden = n === 0;
     b.textContent = String(n);
     $("#tab-alertas").setAttribute("aria-label", n ? `Alertas, ${n} publicación${n > 1 ? "es" : ""} nueva${n > 1 ? "s" : ""}` : "Alertas");
+  },
+};
+
+/* =====================================================================
+   VERSIÓN NUEVA
+   ---------------------------------------------------------------------
+   GitHub Actions publica version.json con el commit del código. Si cambia
+   mientras la app está abierta, se ofrece recargar (nunca se recarga sola:
+   podría cortar un reporte a medio escribir).
+   ===================================================================== */
+const Version = {
+  current: null,
+  async check() {
+    try {
+      const v = (await fetchJson(CONFIG.VERSION_URL, 0)).version;
+      if (!v) return;
+      if (this.current === null) { this.current = v; return; }
+      if (v !== this.current) $("#updBanner").classList.add("show");
+    } catch (e) { /* en local no hay version.json: no pasa nada */ }
+  },
+  init() {
+    $("#updBtn").addEventListener("click", () => location.reload());
+    this.check();
+    setInterval(() => this.check(), CONFIG.VERSION_CHECK_MS);
+    // Al volver a la app (celular desbloqueado, pestaña de nuevo al frente).
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { this.check(); if (Date.now() - (Official.lastRefresh || 0) > 5 * 60e3) Official.refresh(); } });
   },
 };
 
@@ -1624,6 +1717,7 @@ function initManifest() {
   Official.refresh();
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
+  Version.init();
   setInterval(() => Proximity.check(), CONFIG.PROXIMITY_CHECK_MS);
   setInterval(() => { Reports.render(); }, 60 * 1000); // actualiza "hace X min" y vencimientos
 })();

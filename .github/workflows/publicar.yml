@@ -1,0 +1,61 @@
+# Publica la app en GitHub Pages y actualiza los datos que el navegador
+# no puede leer por sí mismo.
+#
+# - Cada vez que se mergea algo en main: publica la versión nueva.
+# - Cada 30 min: vuelve a leer el aviso vigente de la DMH (aviso.json) y
+#   consulta Supabase para que el proyecto gratuito no se pause por
+#   inactividad (se pausa tras 7 días sin uso).
+#
+# GitHub puede atrasar las tareas programadas unos minutos, y las desactiva
+# si el repositorio pasa 60 días sin cambios (se reactivan desde Actions).
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Armar el sitio
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          # La versión cambia sólo cuando cambia el código (no en cada lectura del aviso).
+          printf '{"version":"%s"}\n' "$(git log -1 --format=%h -- index.html)" > _site/version.json
+
+      - name: Leer el aviso vigente de la DMH
+        run: node herramientas/aviso-dmh.mjs _site/aviso.json
+
+      - name: Mantener activo Supabase
+        run: node herramientas/supabase-ping.mjs index.html
+        continue-on-error: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
