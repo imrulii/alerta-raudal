@@ -151,6 +151,15 @@ main { position: relative; flex: 1; min-height: 0; }
 .disclaimer .icon { --icon: 16px; }
 .netbanner { display: none; background: var(--fg); color: var(--bg); font-size: .85rem; font-weight: 600; padding: 8px 12px; border-radius: var(--r-md); }
 .netbanner.show { display: flex; gap: 8px; align-items: center; }
+.updbanner { display: none; align-items: center; gap: var(--s-3); background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: .9rem; padding: 6px 6px 6px 14px; border-radius: var(--r-md); box-shadow: var(--shadow-md); }
+.updbanner.show { display: flex; animation: drop var(--t-med) var(--ease); }
+.updbanner span { flex: 1; }
+.updbanner .btn { min-height: 40px; background: var(--surface); color: var(--fg); border-color: transparent; }
+.aviso dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 10px; font-size: .88rem; }
+.aviso dt { font-weight: 700; color: var(--muted); }
+.aviso dd { margin: 0; }
+.aviso .lead { font-weight: 700; margin: 6px 0 4px; }
+.aviso.calm { border-left-color: var(--ok) !important; }
 
 /* ---------- Banner de alerta de proximidad ---------- */
 #alertBar {
@@ -285,6 +294,25 @@ input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--pr
 .swatch.rep { background: #ea580c; border-radius: 3px; transform: rotate(45deg); }
 .swatch.me { background: var(--user); }
 
+/* Pronóstico corto (Open-Meteo) */
+.nowcast { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--border); }
+.nowcast.wet { border-color: var(--primary); }
+.nc-head { display: flex; justify-content: space-between; gap: var(--s-2); align-items: baseline; }
+.nc-head .muted { font-size: .8rem; }
+.nc-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; height: 44px; margin-top: var(--s-2); }
+.nc-bars span { display: block; background: var(--primary); border-radius: 3px 3px 0 0; min-height: 2px; opacity: .9; }
+.nc-bars span.dry { background: var(--border); }
+.nc-axis { display: flex; justify-content: space-between; font-size: .75rem; margin-top: 2px; }
+
+/* Modo manejo */
+#driveBar { display: none; position: absolute; z-index: 1003; left: calc(var(--safe-l) + var(--s-3)); right: calc(var(--safe-r) + var(--s-3)); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); gap: var(--s-2); }
+#driveBar .btn { flex: 1; min-height: 64px; font-size: 1.1rem; justify-content: center; gap: 8px; box-shadow: var(--shadow-md); }
+#driveBar .btn[aria-pressed="false"] { opacity: .6; }
+body.drive #driveBar { display: flex; }
+body.drive #sheet, body.drive .cta, body.drive .fab-col, body.drive .leaflet-control-zoom { display: none !important; }
+body.drive #alertBar { font-size: 1.35rem; }
+body.drive #alertBar .icon { --icon: 34px; }
+
 /* Listas */
 ul.list { list-style: none; margin: 0; padding: 0; }
 ul.list li { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
@@ -399,6 +427,8 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M16.9 11.2A10 10 0 0 1 19 12.9M12 20h.01"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h14l2 5v5"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
 </svg>
 
@@ -428,6 +458,10 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
       <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
       Referencia informativa. No cruces calles con agua. Seguí las alertas oficiales.
     </div>
+    <div id="updBanner" class="updbanner" role="status">
+      <span>Hay una versión nueva de la app.</span>
+      <button type="button" class="btn" id="updBtn">Recargar</button>
+    </div>
     <div id="netBanner" class="netbanner" role="status">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-wifi-off"/></svg>
       Sin conexión: el mapa, el radar y las alertas pueden no actualizarse.
@@ -439,6 +473,12 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
     </div>
   </div>
 
+  <div id="driveBar" role="toolbar" aria-label="Modo manejo">
+    <button type="button" class="btn" id="driveVoice" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span>Voz</span></button>
+    <a class="btn" id="driveWaze" href="https://waze.com/ul" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span>Waze</span></a>
+    <button type="button" class="btn danger" id="driveExit"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Salir</span></button>
+  </div>
+
   <div id="pickHint" role="status">
     <span>Tocá el mapa donde está el raudal</span>
     <button type="button" class="btn quiet" id="pickCancel">Cancelar</button>
@@ -447,6 +487,9 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
   <div class="fab-col">
     <button type="button" class="fab" id="radarFab" aria-pressed="true" aria-label="Mostrar u ocultar radar de lluvia" title="Radar de lluvia">
       <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+    </button>
+    <button type="button" class="fab" id="driveBtn" aria-pressed="false" aria-label="Modo manejo" title="Modo manejo">
+      <svg class="icon" aria-hidden="true"><use href="#i-car"/></svg>
     </button>
     <button type="button" class="fab" id="locateBtn" aria-pressed="false" aria-label="Mi ubicación" title="Mi ubicación">
       <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>
@@ -498,12 +541,18 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <svg class="icon" aria-hidden="true"><use href="#i-rain"/></svg>
         <div><strong id="rainTitle">Lluvia cerca tuyo</strong><div class="muted" id="rainStatus">Activá «Mi ubicación» para ver si hay lluvia en el radar cerca tuyo.</div></div>
       </div>
+      <div class="nowcast" id="nowcast" aria-live="polite">
+        <div class="nc-head"><strong id="ncTitle">Próximas 3 horas</strong><span class="muted" id="ncStamp"></span></div>
+        <div class="muted" id="ncText">Cargando el pronóstico…</div>
+        <div class="nc-bars" id="ncBars" aria-hidden="true"></div>
+        <div class="nc-axis muted" id="ncAxis" aria-hidden="true"></div>
+      </div>
       <div class="legend" aria-label="Referencias del mapa">
         <span><span class="swatch crit" aria-hidden="true"></span>Punto crítico</span>
         <span><span class="swatch rep" aria-hidden="true"></span>Reporte (vence a las 3 h)</span>
         <span><span class="swatch me" aria-hidden="true"></span>Vos</span>
       </div>
-      <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.</p>
+      <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Pronóstico de las próximas horas: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (modelo, no observación).</p>
     </div>
 
     <!-- ===== Puntos críticos ===== -->
@@ -516,7 +565,8 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
     <!-- ===== Reportes ===== -->
     <div role="tabpanel" id="tp-reportes" aria-labelledby="tab-reportes" hidden>
       <h2 class="section-title">Reportes activos</h2>
-      <p class="muted">Guardados <strong>sólo en este dispositivo</strong>. Vencen a las 3 horas.</p>
+      <p class="muted" id="reportsInfo">Compartidos con todos los que usan la app, en vivo. Vencen a las 3 horas; si otros confirman que sigue el agua, duran hasta 6.</p>
+      <div class="notice" id="reportsNotice" hidden></div>
       <ul class="list" id="reportsList"></ul>
       <div class="empty" id="reportsEmpty">
         <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
@@ -526,13 +576,13 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
 
     <!-- ===== Alertas oficiales y fuentes ===== -->
     <div role="tabpanel" id="tp-alertas" aria-labelledby="tab-alertas" hidden>
-      <div class="card" style="border-left:5px solid var(--danger)">
+      <div class="card aviso" id="avisoCard" style="border-left:5px solid var(--danger)">
         <div class="row" style="align-items:flex-start">
           <svg class="icon" aria-hidden="true" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg>
-          <div style="flex:1">
-            <strong>Aviso meteorológico vigente (DMH)</strong>
-            <p class="muted" style="margin:4px 0 10px">La DMH no publica su aviso en un formato que esta página pueda leer. Abrilo en el sitio oficial:</p>
-            <a class="btn danger" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso de la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+          <div style="flex:1;min-width:0">
+            <strong id="avisoTitle">Aviso meteorológico vigente (DMH)</strong>
+            <div id="avisoBody"><p class="muted" style="margin:4px 0 10px">Leyendo el aviso de la DMH…</p></div>
+            <a class="btn danger" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso en la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
           </div>
         </div>
       </div>
@@ -561,7 +611,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <a class="btn block" href="https://infonegocios.com.py/conosur/raudales-py-una-aplicacion-ciudadana-busca-mejorar-la-circulacion-y-la-prevencion-durante-los-dias-de-lluvia" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg>Raudales PY (nota de prensa)<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
         <a class="btn block" href="https://www.waze.com/es-419/live-map/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Waze — mapa en vivo<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
       </div>
-      <p class="privacy">Tu ubicación se usa sólo en este dispositivo: no se envía a ningún servidor. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
+      <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos). El pronóstico se pide con tu zona redondeada a ~11 km. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
     </div>
   </div>
 </section>
@@ -575,7 +625,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
       <button type="button" class="btn" id="rdPickMap"><svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>Tocar mapa</button>
     </div>
     <label class="lbl" for="rdNote">Nota (opcional)</label>
-    <div class="hint" id="rdNoteHint">Máximo 140 caracteres. Se guarda sólo en este dispositivo.</div>
+    <div class="hint" id="rdNoteHint">Máximo 140 caracteres. Se comparte con todos; no incluye datos tuyos.</div>
     <textarea id="rdNote" maxlength="140" aria-describedby="rdNoteHint" placeholder="Ej.: el agua cubre toda la calzada"></textarea>
     <div class="dlg-actions">
       <button type="submit" class="btn report" id="rdSave" value="save"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>Guardar reporte</button>
@@ -614,7 +664,7 @@ const CONFIG = {
   RADAR_OPACITY: 0.7,
   RADAR_REFRESH_MS: 5 * 60 * 1000,
   RADAR_ANIM_MS: 700,
-  FETCH_TIMEOUT_MS: 10000,
+  FETCH_TIMEOUT_MS: 15000,
 
   PROXIMITY_M: 500,               // aviso si estás a menos de 500 m
   PROXIMITY_CHECK_MS: 30 * 1000,  // cada ~30 s
@@ -622,11 +672,37 @@ const CONFIG = {
   RAIN_HERE_KM: 2,                // lluvia "sobre mí" = a menos de ~2 km (resolución del radar a zoom 7 ≈ 1,1 km/píxel)
 
   REPORT_TTL_MS: 3 * 60 * 60 * 1000,  // los reportes vencen a las 3 h
-  STORAGE_KEY: "raudalesAlertaPY.reports.v1",
+  STORAGE_KEY: "raudalesAlertaPY.reports.v1",   // reportes locales (sólo si Supabase no está disponible)
+  TOKEN_KEY: "raudalesAlertaPY.token",          // secreto aleatorio del dispositivo para quitar sus reportes
+  OWN_KEY: "raudalesAlertaPY.ownReports",       // ids de los reportes propios
+
+  // Reportes compartidos (Supabase). La clave es PÚBLICA por diseño: la
+  // seguridad la dan las reglas de la base (sólo lectura + funciones con
+  // límites). Ver supabase/esquema.sql.
+  SUPABASE_URL: "https://vimjjnkrsvthpkkvcxze.supabase.co",
+  SUPABASE_KEY: "sb_publishable_59YdwphntmsKSuAPhZGDdQ_vlTVbcpo",
+  SUPABASE_JS: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
+  SUPABASE_JS_SRI: "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7",
+  NEW_REPORT_NOTIFY_KM: 15,     // avisar en pantalla de reportes nuevos a menos de 15 km (o todos si no hay ubicación)
   DEVICE_KEY: "raudalesAlertaPY.deviceId",
 
   // Alertas oficiales (ver sección ALERTAS OFICIALES más abajo)
   OFFICIAL_REFRESH_MS: 15 * 60 * 1000,
+
+  // Pronóstico corto: Open-Meteo (gratis, sin clave, con CORS, uso no comercial con atribución).
+  // Por privacidad se manda una posición REDONDEADA a 0,1° (~11 km), nunca la exacta.
+  NOWCAST_URL: "https://api.open-meteo.com/v1/forecast",
+  NOWCAST_REFRESH_MS: 30 * 60 * 1000,
+  NOWCAST_ROUND_DEG: 0.1,
+
+  // "Raudal adelante": se mira en la dirección en que te movés.
+  AHEAD_M: 1500,                  // hasta 1,5 km adelante
+  AHEAD_ANGLE_DEG: 30,            // ±30° respecto de tu rumbo
+  AHEAD_MIN_SPEED_MS: 3,          // sólo si vas a más de ~11 km/h
+  AVISO_URL: "aviso.json",          // lo genera GitHub Actions cada ~30 min (herramientas/aviso-dmh.mjs)
+  AVISO_MAX_AGE_H: 24,              // un aviso emitido hace más de 24 h se muestra como "anterior"
+  VERSION_URL: "version.json",      // cambia sólo cuando se publica código nuevo
+  VERSION_CHECK_MS: 10 * 60 * 1000,
   OFFICIAL_ITEMS: 5,
   OFFICIAL_HOT_HOURS: 24,         // marca como "nuevo" lo publicado en las últimas 24 h
   OFFICIAL_HOT_WORDS: /aviso|alerta|especial|tormenta|evento|inundaci|crecida|incremento|emergencia|lluvias? intensas/i,
@@ -676,6 +752,14 @@ const CRITICAL_POINTS = [
   { id: "slo1", name: "Pastora Céspedes y Mariscal Estigarribia", zone: "San Lorenzo", lat: -25.33423, lng: -57.53582, approx: false, source: "Prensa / PMT" },
   { id: "slo2", name: "Ruta PY02 frente al shopping", zone: "San Lorenzo", lat: -25.34253, lng: -57.48837, approx: true, source: "Prensa / PMT" },
   { id: "fdm1", name: "Av. Del Carmen y Mateo Estigarribia", zone: "Fernando de la Mora", lat: -25.30949, lng: -57.53243, approx: true, source: "Prensa / PMT" },
+  // Agregados 19/12/2026. Coordenadas del cruce en OpenStreetMap (Overpass,
+  // herramientas/geo.mjs); asu11 es aproximado: en OSM la 13 Proyectada figura
+  // como «La Paz (13 Proyectadas)» y no toca Montevideo (queda a ~56 m).
+  { id: "asu9", name: "Av. Fernando de la Mora y De la Victoria", zone: "Asunción", lat: -25.33428, lng: -57.59006, approx: false, source: "Última Hora / Municipalidad de Asunción" },
+  { id: "asu10", name: "Av. Eusebio Ayala y Guido Boggiani", zone: "Asunción", lat: -25.31900, lng: -57.56458, approx: false, source: "Última Hora / Municipalidad de Asunción" },
+  { id: "asu11", name: "Montevideo y 13 Proyectada", zone: "Asunción", lat: -25.29599, lng: -57.65196, approx: true, source: "La Nación / PMT" },
+  { id: "slo3", name: "Saturio Ríos y 14 de Mayo", zone: "San Lorenzo", lat: -25.33841, lng: -57.50880, approx: false, source: "La Nación / Municipalidad de San Lorenzo" },
+  { id: "slo4", name: "14 de Mayo y Dr. Gaspar Rodríguez de Francia", zone: "San Lorenzo", lat: -25.33878, lng: -57.50961, approx: false, source: "La Nación / Municipalidad de San Lorenzo" },
 ];
 
 /* =====================================================================
@@ -706,9 +790,24 @@ function haversine(lat1, lng1, lat2, lng2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
+/** Rumbo en grados (0 = norte) de 1 a 2. */
+function bearing(lat1, lng1, lat2, lng2) {
+  const r = Math.PI / 180, y = Math.sin((lng2 - lng1) * r) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lng2 - lng1) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
-async function fetchJson(url) {
+async function fetchJson(url, retries = 1) {
+  try { return await fetchJsonOnce(url); }
+  catch (e) {
+    // Un reintento: los sitios oficiales a veces tardan en la primera respuesta.
+    if (retries > 0 && navigator.onLine !== false) { await new Promise((r) => setTimeout(r, 1500)); return fetchJson(url, retries - 1); }
+    throw e;
+  }
+}
+async function fetchJsonOnce(url) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
   try {
@@ -1074,8 +1173,22 @@ const Geo = {
   },
 
   onPos(p) {
-    const first = !this.pos;
-    this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+    const first = !this.pos, prev = this.pos;
+    const now = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now(), heading: null, speed: null };
+    // Rumbo y velocidad: los da el GPS si está en movimiento; si no, se calculan
+    // con la posición anterior (sólo si te moviste más que el error del GPS).
+    if (Number.isFinite(p.coords.speed)) now.speed = p.coords.speed;
+    if (Number.isFinite(p.coords.heading) && now.speed > 0.5) now.heading = p.coords.heading;
+    if (prev) {
+      const d = haversine(prev.lat, prev.lng, now.lat, now.lng), dt = (now.at - prev.at) / 1000;
+      if (d > Math.max(15, now.acc) && dt > 0) {
+        if (now.speed === null) now.speed = d / dt;
+        if (now.heading === null) now.heading = bearing(prev.lat, prev.lng, now.lat, now.lng);
+      } else if (now.heading === null && prev.heading !== null && now.at - prev.at < 20000) {
+        now.heading = prev.heading; if (now.speed === null) now.speed = prev.speed;
+      }
+    }
+    this.pos = now;
     this.setButton("on");
     if (map) {
       const ll = [this.pos.lat, this.pos.lng];
@@ -1090,7 +1203,8 @@ const Geo = {
       if (!this.centeredOnce) { map.setView(ll, Math.max(map.getZoom(), 15)); this.centeredOnce = true; }
     }
     renderDistances();
-    if (first) Proximity.check();
+    if (first) { Proximity.check(); Nowcast.load(); }
+    else if (Drive.active && now.at - (Proximity.lastCheck || 0) > 5000) Proximity.check(); // en modo manejo, más seguido
   },
 
   onErr(e) {
@@ -1099,6 +1213,8 @@ const Geo = {
       2: "No se pudo obtener tu ubicación (sin señal de GPS).",
       3: "La ubicación tardó demasiado. Reintentá al aire libre.",
     };
+    // Un corte breve de GPS con una posición reciente no se avisa (molesta al manejar).
+    if (e.code !== 1 && this.pos && Date.now() - this.pos.at < 60000) return;
     toast(msgs[e.code] || "Error de ubicación.");
     if (e.code === 1 || !this.pos) this.stop();
   },
@@ -1113,6 +1229,7 @@ const Proximity = {
 
   async check() {
     const pos = Geo.pos;
+    this.lastCheck = Date.now();
     if (!pos) { this.render(null); return; }
     // Punto crítico o reporte activo más cercano
     let nearest = null;
@@ -1134,7 +1251,22 @@ const Proximity = {
 
     const close = nearest && nearest.d <= CONFIG.PROXIMITY_M ? nearest : null;
     const raining = rain && (rain.here || rain.near);
-    if (close && raining) {
+    // Raudal en tu camino: adelante, dentro de ±30° de tu rumbo, hasta 1,5 km.
+    let ahead = null;
+    if (!close && pos.heading !== null && pos.speed >= CONFIG.AHEAD_MIN_SPEED_MS) {
+      for (const c of candidates) {
+        const d = haversine(pos.lat, pos.lng, c.lat, c.lng);
+        if (d > CONFIG.AHEAD_M || d <= CONFIG.PROXIMITY_M) continue;
+        if (angleDiff(bearing(pos.lat, pos.lng, c.lat, c.lng), pos.heading) > CONFIG.AHEAD_ANGLE_DEG) continue;
+        if (!ahead || d < ahead.d) ahead = { ...c, d };
+      }
+    }
+    if (ahead) {
+      const dist = ahead.d < 950 ? Math.round(ahead.d / 100) * 100 + " m" : fmtDist(ahead.d);
+      this.render({ level: raining ? "red" : "yellow", label: raining ? "Raudal adelante" : "Adelante en tu camino", key: "ahead:" + ahead.name,
+        text: `A ${dist} en tu dirección: ${ahead.name}.${raining ? " Hay lluvia en el radar: buscá otro camino." : " Si llueve, buscá otro camino."}`,
+        say: `${raining ? "Atención. " : ""}A ${dist.replace(" m", " metros").replace(" km", " kilómetros")}, ${ahead.name}.${raining ? " Hay lluvia. Buscá otro camino." : ""}` });
+    } else if (close && raining) {
       this.render({ level: "red", label: "Riesgo alto", key: "red:" + close.name, text: `Estás cerca de ${close.name} (${fmtDist(close.d)}) y hay lluvia en el radar${rain.here ? " sobre tu zona" : ` a menos de ${CONFIG.RAIN_NEAR_KM} km`}. Evitá esta zona.` });
     } else if (close) {
       this.render({ level: "yellow", label: "Precaución", key: "yellow:" + close.name, text: `Estás cerca de ${close.name}. Si llueve, evitá esta zona.` });
@@ -1149,6 +1281,7 @@ const Proximity = {
     const bar = $("#alertBar");
     if (!a || a.key === this.dismissedKey) { bar.className = ""; this.current = a ? this.current : null; return; }
     const same = this.current && this.current.key === a.key && bar.classList.contains("show");
+    if (!same && (!this.current || this.current.key !== a.key)) Drive.say(a.say || `${a.label}. ${a.text}`);
     this.current = a;
     if (!same) bar.className = "show lvl-" + a.level;
     $("#alertLevel").textContent = a.label;
@@ -1159,84 +1292,167 @@ const Proximity = {
 /* =====================================================================
    REPORTES — acceso a datos aislado
    ---------------------------------------------------------------------
-   La UI SÓLO usa ReportStore.getReports / addReport / removeReport.
-   Hoy guardan en localStorage (sólo este dispositivo).
+   La UI SÓLO usa ReportStore.getReports / addReport / removeReport /
+   voteReport y el aviso onChange.
 
-   Para pasar a un backend compartido (Supabase o Firebase):
-   1. Reemplazar las tres funciones por llamadas al backend y hacerlas
-      async (la UI ya llama a addReport/removeReport con await, y
-      getReports se puede cachear en memoria tras un fetch inicial).
-      - Supabase: tabla reports(id uuid, lat float8, lng float8,
-        created_at timestamptz default now(), note text, device_id text);
-        RLS: insert para anon, select donde created_at > now() - 3h,
-        delete sólo si device_id coincide (o mejor, auth anónima de Supabase
-        y policy auth.uid() = owner). getReports → select; addReport → insert;
-        removeReport → delete. Para tiempo real: supabase.channel().on('postgres_changes')
-        y llamar a Reports.render() al recibir cambios.
-      - Firebase: colección "reports" en Firestore, reglas equivalentes,
-        onSnapshot() para tiempo real.
-   2. El vencimiento a 3 h debe aplicarse en el servidor (filtro en la
-      consulta + limpieza programada), no sólo en el cliente.
-   3. Moderación y abuso: con reportes compartidos hace falta límite por
-      dispositivo, y el aviso de privacidad debe cambiar (la posición del
-      reporte, no la del usuario, saldría del dispositivo).
-   4. La clave pública (anon key) de Supabase/Firebase es pública por diseño;
-      la seguridad la dan las reglas RLS / Security Rules.
+   Compartidos (Supabase): la tabla reports se LEE en público (sólo los
+   vigentes) y se escribe únicamente con funciones del servidor que ponen
+   límites: add_report, remove_report, vote_report (ver supabase/esquema.sql).
+   Sin cuentas: cada dispositivo guarda un secreto aleatorio y el servidor
+   sólo guarda su hash, en una tabla que nadie puede leer. Los cambios
+   llegan en vivo por Realtime; al volver a la app se recarga la lista.
+
+   Si Supabase no carga (sin internet, CDN caído), los reportes se guardan
+   en este dispositivo como antes, y la pestaña lo avisa.
    ===================================================================== */
 const ReportStore = (() => {
-  function deviceId() {
-    let id = null;
-    try { id = localStorage.getItem(CONFIG.DEVICE_KEY); } catch (e) { /* modo privado */ }
-    if (!id) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-      try { localStorage.setItem(CONFIG.DEVICE_KEY, id); } catch (e) {}
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  function token() {
+    let t = ls.get(CONFIG.TOKEN_KEY, null);
+    if (typeof t !== "string" || t.length < 32) {
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      t = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      ls.set(CONFIG.TOKEN_KEY, t);
     }
-    return id;
+    return t;
   }
-  const me = deviceId();
-  let memory = []; // respaldo si localStorage no está disponible
+  const own = new Set(ls.get(CONFIG.OWN_KEY, []));
+  const saveOwn = () => ls.set(CONFIG.OWN_KEY, [...own].slice(-50));
 
-  function readAll() {
-    try {
-      const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return memory; }
-  }
-  function writeAll(arr) {
-    memory = arr;
-    try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-  const valid = (r) => r && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(r.createdAt) && typeof r.id === "string";
+  let mode = "local";        // "local" | "shared"
+  let client = null, channel = null;
+  let cache = [];            // reportes compartidos en memoria
+  let listeners = [];
+  const emit = (ev) => listeners.forEach((f) => { try { f(ev); } catch (e) { console.error(e); } });
 
-  return {
-    /** Reportes vigentes (menos de 3 h), más nuevos primero. Cada uno trae `own`. */
-    getReports() {
+  // Diferencia entre el reloj del celular y el del servidor (hay celulares con
+  // la hora corrida). Se mide cuando llega un reporte recién creado y se usa
+  // para que "hace X min" y el vencimiento sean correctos.
+  let skew = 0;
+  const learnSkew = (serverIso) => {
+    const d = Date.now() - Date.parse(serverIso);
+    if (Number.isFinite(d) && Math.abs(d - skew) > 30000 && Math.abs(d) < 6 * 3600e3) {
+      skew = d;
+      cache = cache.map((x) => ({ ...x, createdAt: x._c + skew, expiresAt: x._e + skew }));
+    }
+  };
+  const fromRow = (r) => {
+    const c = Date.parse(r.created_at), e = Date.parse(r.expires_at);
+    return { id: r.id, lat: +r.lat, lng: +r.lng, note: r.note || "", _c: c, _e: e, createdAt: c + skew,
+      expiresAt: e + skew, sigue: r.sigue | 0, bajo: r.bajo | 0, shared: true };
+  };
+  const upsert = (r) => { cache = cache.filter((x) => x.id !== r.id).concat(r); };
+
+  // ---------- local (respaldo) ----------
+  const localAll = () => (ls.get(CONFIG.STORAGE_KEY, []) || []).filter((r) => r && Number.isFinite(r.lat) && Number.isFinite(r.createdAt));
+  const local = {
+    list() {
       const now = Date.now();
-      const all = readAll().filter(valid);
-      const alive = all.filter((r) => now - r.createdAt < CONFIG.REPORT_TTL_MS);
-      if (alive.length !== all.length) writeAll(alive); // limpieza de vencidos
-      return alive.sort((a, b) => b.createdAt - a.createdAt).map((r) => ({ ...r, own: r.deviceId === me }));
+      const alive = localAll().filter((r) => now - r.createdAt < CONFIG.REPORT_TTL_MS);
+      ls.set(CONFIG.STORAGE_KEY, alive);
+      return alive.map((r) => ({ ...r, expiresAt: r.createdAt + CONFIG.REPORT_TTL_MS, sigue: 0, bajo: 0, own: true, shared: false }));
     },
-    /** Agrega un reporte. Devuelve el reporte creado. */
-    async addReport({ lat, lng, note }) {
-      const r = {
-        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-        lat: +lat, lng: +lng, createdAt: Date.now(),
-        note: String(note || "").trim().slice(0, 140), deviceId: me,
-      };
-      if (!valid(r)) throw new Error("Reporte inválido");
-      writeAll([...readAll().filter(valid), r]);
+    add({ lat, lng, note }) {
+      const r = { id: "local-" + Date.now(), lat: +lat, lng: +lng, note: String(note || "").trim().slice(0, 140), createdAt: Date.now() };
+      ls.set(CONFIG.STORAGE_KEY, localAll().concat(r));
       return { ...r, own: true };
     },
-    /** Quita un reporte propio. */
-    async removeReport(id) {
-      const all = readAll().filter(valid);
-      const target = all.find((r) => r.id === id);
-      if (!target || target.deviceId !== me) throw new Error("Sólo podés quitar tus propios reportes");
-      writeAll(all.filter((r) => r.id !== id));
-    },
+    remove(id) { ls.set(CONFIG.STORAGE_KEY, localAll().filter((r) => r.id !== id)); },
   };
+
+  // ---------- compartido ----------
+  function loadLib() {
+    return new Promise((resolve, reject) => {
+      if (window.supabase && window.supabase.createClient) return resolve();
+      const sc = document.createElement("script");
+      sc.src = CONFIG.SUPABASE_JS; sc.integrity = CONFIG.SUPABASE_JS_SRI; sc.crossOrigin = "anonymous"; sc.referrerPolicy = "no-referrer";
+      sc.onload = () => resolve(); sc.onerror = () => reject(new Error("no se pudo cargar supabase-js"));
+      document.head.append(sc);
+    });
+  }
+  async function fetchAll() {
+    const { data, error } = await client.from("reports").select("*").gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    cache = data.map(fromRow);
+  }
+  function subscribe() {
+    if (channel) client.removeChannel(channel);
+    channel = client.channel("reports-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, (p) => {
+        if (p.eventType === "DELETE") { cache = cache.filter((x) => x.id !== (p.old && p.old.id)); emit({ type: "delete" }); return; }
+        if (p.eventType === "INSERT") learnSkew(p.new.created_at);
+        const r = fromRow(p.new);
+        const isNew = p.eventType === "INSERT" && !cache.some((x) => x.id === r.id);
+        upsert(r);
+        emit({ type: isNew ? "insert" : "update", report: { ...r, own: own.has(r.id) } });
+      })
+      .subscribe((status) => {
+        // Al reconectar se recarga todo por si se perdieron cambios.
+        if (status === "SUBSCRIBED") { api.refresh(); emit({ type: "status", ok: true }); }
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") emit({ type: "status", ok: false });
+      });
+  }
+  const rpcError = (error) => new Error(error && error.message && !/^(JWT|fetch|Failed)/i.test(error.message) ? error.message : "No se pudo conectar con el servidor de reportes.");
+
+  const api = {
+    get mode() { return mode; },
+    onChange(f) { listeners.push(f); },
+    async init() {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return;
+      try {
+        await loadLib();
+        client = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+        await fetchAll();
+        mode = "shared";
+        subscribe();
+        emit({ type: "status", ok: true });
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") api.refresh(); });
+        window.addEventListener("online", () => api.refresh());
+      } catch (e) {
+        console.warn("Reportes compartidos no disponibles; se usan los locales:", e);
+        emit({ type: "status", ok: false });
+        clearTimeout(api._retry);
+        api._retry = setTimeout(() => api.init(), 60 * 1000); // reintento cada minuto
+      }
+    },
+    async refresh() {
+      if (mode !== "shared") return api.init();
+      try { await fetchAll(); emit({ type: "status", ok: true }); } catch (e) { emit({ type: "status", ok: false }); }
+    },
+    /** Reportes vigentes, más nuevos primero. Cada uno trae own. */
+    getReports() {
+      const now = Date.now();
+      const shared = cache.filter((r) => r.expiresAt > now).map((r) => ({ ...r, own: own.has(r.id) }));
+      return shared.concat(local.list()).sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async addReport({ lat, lng, note }) {
+      if (mode !== "shared") return local.add({ lat, lng, note });
+      const { data, error } = await client.rpc("add_report", { p_lat: +lat, p_lng: +lng, p_note: String(note || "").trim().slice(0, 140), p_token: token() });
+      if (error) throw rpcError(error);
+      own.add(data.id); saveOwn();
+      learnSkew(data.created_at);
+      const r = fromRow(data); upsert(r);
+      return { ...r, own: true };
+    },
+    async removeReport(id) {
+      if (String(id).startsWith("local-")) return local.remove(id);
+      const { error } = await client.rpc("remove_report", { p_id: id, p_token: token() });
+      if (error) throw rpcError(error);
+      cache = cache.filter((x) => x.id !== id); own.delete(id); saveOwn();
+    },
+    async voteReport(id, kind) {
+      const { data, error } = await client.rpc("vote_report", { p_id: id, p_kind: kind, p_token: token() });
+      if (error) throw rpcError(error);
+      upsert(fromRow(data));
+      const v = ls.get("raudalesAlertaPY.votes", {}); v[id] = kind; ls.set("raudalesAlertaPY.votes", v);
+    },
+    myVote(id) { return (ls.get("raudalesAlertaPY.votes", {}) || {})[id] || null; },
+  };
+  return api;
 })();
 
 const Reports = {
@@ -1290,13 +1506,13 @@ const Reports = {
   async save() {
     if (!this.pending) return;
     try {
-      await this.store.addReport({ ...this.pending, note: $("#rdNote").value });
+      const r = await this.store.addReport({ ...this.pending, note: $("#rdNote").value });
       $("#rdNote").value = "";
       this.pending = null;
-      toast("Reporte guardado en este dispositivo. Vence en 3 horas.");
+      toast(r.shared ? "Reporte compartido con todos. Vence en 3 horas." : "Sin conexión con el servidor: el reporte quedó sólo en este dispositivo.");
       this.render();
       Proximity.check();
-    } catch (e) { toast("No se pudo guardar el reporte."); }
+    } catch (e) { toast(e.message || "No se pudo guardar el reporte.", 5000); }
   },
 
   async remove(id) {
@@ -1307,6 +1523,51 @@ const Reports = {
       this.render();
       Proximity.check();
     } catch (e) { toast(e.message || "No se pudo quitar el reporte."); }
+  },
+
+  async vote(r, kind) {
+    try {
+      await this.store.voteReport(r.id, kind);
+      toast(kind === "sigue" ? "Gracias: confirmaste que sigue el agua." : "Gracias: marcaste que ya bajó.");
+      if (map) map.closePopup();
+      this.render();
+      Proximity.check();
+    } catch (e) { toast(e.message || "No se pudo registrar.", 5000); }
+  },
+
+  voteButtons(r) {
+    if (r.own || !r.shared) return null;
+    const mine = this.store.myVote(r.id);
+    return el("div", { class: "li-actions" },
+      el("button", { type: "button", class: "btn" + (mine === "sigue" ? " report" : ""), "aria-pressed": String(mine === "sigue"), onclick: () => this.vote(r, "sigue") }, "Sigue el agua"),
+      el("button", { type: "button", class: "btn" + (mine === "bajo" ? " primary" : ""), "aria-pressed": String(mine === "bajo"), onclick: () => this.vote(r, "bajo") }, icon("check", "icon-sm"), "Ya bajó"));
+  },
+
+  votesText(r) {
+    const parts = [];
+    if (r.sigue) parts.push(`${r.sigue} confirma${r.sigue > 1 ? "n" : ""} que sigue`);
+    if (r.bajo) parts.push(`${r.bajo} dice${r.bajo > 1 ? "n" : ""} que bajó`);
+    return parts.join(" · ");
+  },
+
+  /** Cambios que llegan en vivo desde otros dispositivos. */
+  onStoreChange(ev) {
+    if (ev.type === "status") {
+      const n = $("#reportsNotice");
+      const off = !ev.ok || this.store.mode !== "shared";
+      n.hidden = !off;
+      n.textContent = off ? "Sin conexión con el servidor de reportes: se muestran los guardados en este dispositivo. Se reintenta solo." : "";
+    }
+    if (ev.type === "insert" && !ev.report.own) {
+      const r = ev.report, p = Geo.pos;
+      const d = p ? haversine(p.lat, p.lng, r.lat, r.lng) : null;
+      if (d === null || d <= CONFIG.NEW_REPORT_NOTIFY_KM * 1000) {
+        toast("Nuevo reporte de raudal" + (d !== null ? " a " + fmtDist(d) : "") + (r.note ? ": " + r.note : "") + ".", 6000);
+        if (d !== null && d <= 3000) Drive.say("Nuevo raudal reportado a " + fmtDist(d).replace(" m", " metros").replace(" km", " kilómetros") + ".");
+      }
+    }
+    this.render();
+    if (ev.type !== "status") Proximity.check();
   },
 
   removeButton(r) {
@@ -1327,9 +1588,10 @@ const Reports = {
       const li = el("li", {},
         el("span", { class: "li-icon rep" }, icon("flag")),
         el("div", { class: "li-main" },
-          el("strong", { text: "Raudal " + ago(r.createdAt) + (r.own ? " · tuyo" : "") }),
-          el("span", { class: "muted", text: (r.note ? r.note + " · " : "") + "a las " + fmtTime(r.createdAt) })),
-        r.own ? el("div", { class: "li-actions" }, ver, this.removeButton(r)) : ver);
+          el("strong", { text: "Raudal " + ago(r.createdAt) + (r.own ? " · tuyo" : "") + (r.shared ? "" : " · sólo en este dispositivo") }),
+          el("span", { class: "muted", text: (r.note ? r.note + " · " : "") + "a las " + fmtTime(r.createdAt) + (this.votesText(r) ? " · " + this.votesText(r) : "") })),
+        r.own ? el("div", { class: "li-actions" }, ver, this.removeButton(r)) : ver,
+        this.voteButtons(r));
       ul.append(li);
     }
     if (!map) return;
@@ -1339,8 +1601,9 @@ const Reports = {
       m.bindPopup(() => el("div", {},
         el("strong", { text: "Raudal reportado " + ago(r.createdAt) }),
         r.note ? el("div", { text: r.note }) : null,
-        el("div", { class: "muted", text: "A las " + fmtTime(r.createdAt) + " · vence a las " + fmtTime(r.createdAt + CONFIG.REPORT_TTL_MS) }),
-        r.own ? this.removeButton(r) : null
+        el("div", { class: "muted", text: "A las " + fmtTime(r.createdAt) + " · vence a las " + fmtTime(r.expiresAt) }),
+        this.votesText(r) ? el("div", { class: "muted", text: this.votesText(r) }) : null,
+        r.own ? this.removeButton(r) : this.voteButtons(r)
       ));
       r._m = m;
       layers.reports.addLayer(m);
@@ -1496,13 +1759,192 @@ const Official = {
     }
   },
 
+  /**
+   * Aviso vigente de la DMH. La página de avisos no permite que otra web la
+   * lea (sin CORS), así que GitHub Actions la lee cada ~30 min y publica
+   * aviso.json junto a la app (herramientas/aviso-dmh.mjs). Sin ese archivo
+   * (por ejemplo, al abrir la app en local) queda sólo el botón al sitio.
+   */
+  async loadAviso() {
+    const body = $("#avisoBody"), card = $("#avisoCard"), title = $("#avisoTitle");
+    this.hot.aviso = 0;
+    try {
+      const a = await fetchJson(CONFIG.AVISO_URL, 0);
+      if (!a || !a.ok) throw new Error((a && a.error) || "sin datos");
+      const t = Date.parse(a.emitido);
+      const fresh = Number.isFinite(t) && Date.now() - t < CONFIG.AVISO_MAX_AGE_H * 3600e3;
+      const leido = Date.parse(a.leido);
+      const stamp = el("p", { class: "muted", style: "font-size:.8rem;margin:0 0 10px",
+        text: "Revisado por última vez " + (Number.isFinite(leido) ? ago(leido) : "") + " · fuente: meteorologia.gov.py" });
+      if (!a.vigente) {
+        card.classList.add("calm");
+        title.textContent = "Aviso meteorológico (DMH)";
+        body.replaceChildren(el("p", { class: "lead", text: a.titulo || "La DMH no tiene un aviso publicado en este momento." }), stamp);
+        return;
+      }
+      card.classList.toggle("calm", !fresh);
+      title.textContent = fresh ? "Aviso meteorológico vigente (DMH)" : "Último aviso de la DMH (puede haber vencido)";
+      const rows = [["Emitido", [a.fecha, a.hora].filter(Boolean).join(" · ")], ["Zona", a.zona], ["Departamentos", a.departamentos]]
+        .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
+      const nodes = [el("p", { class: "lead", text: a.titulo }), a.descripcion ? el("p", { style: "margin:0", text: a.descripcion }) : null, el("dl", {}, ...rows)];
+      if (fresh && a.afectaGranAsuncion) {
+        nodes.unshift(el("span", { class: "tag hot", text: "INCLUYE GRAN ASUNCIÓN" }));
+        this.hot.aviso = 1;
+      }
+      body.replaceChildren(...nodes, stamp);
+    } catch (e) {
+      console.warn("Aviso DMH (aviso.json) no disponible:", e);
+      card.classList.remove("calm");
+      title.textContent = "Aviso meteorológico vigente (DMH)";
+      body.replaceChildren(el("p", { class: "muted", style: "margin:4px 0 10px", text: "No se pudo leer el aviso desde la app. Abrilo en el sitio oficial:" }));
+    }
+  },
+
   async refresh() {
-    await Promise.allSettled([this.loadForecast(), this.loadDmh(), this.loadSen()]);
-    const n = this.hot.dmh + this.hot.sen;
+    this.lastRefresh = Date.now();
+    await Promise.allSettled([this.loadAviso(), this.loadForecast(), this.loadDmh(), this.loadSen()]);
+    const n = this.hot.dmh + this.hot.sen + (this.hot.aviso || 0);
     const b = $("#alertsBadge");
     b.hidden = n === 0;
     b.textContent = String(n);
     $("#tab-alertas").setAttribute("aria-label", n ? `Alertas, ${n} publicación${n > 1 ? "es" : ""} nueva${n > 1 ? "s" : ""}` : "Alertas");
+  },
+};
+
+/* =====================================================================
+   PRONÓSTICO CORTO — próximas 3 horas (Open-Meteo)
+   ---------------------------------------------------------------------
+   Pasos de 15 min (minutely_15) con lluvia en mm y probabilidad. Es un
+   MODELO, no una observación: complementa al radar, no lo reemplaza.
+   Privacidad: se manda la posición redondeada a ~11 km (o el centro del
+   mapa por defecto si no activaste la ubicación).
+   ===================================================================== */
+const Nowcast = {
+  lastKey: null, lastAt: 0,
+  where() {
+    const p = Geo.pos || { lat: CONFIG.DEFAULT_CENTER[0], lng: CONFIG.DEFAULT_CENTER[1] };
+    const r = (v) => (Math.round(v / CONFIG.NOWCAST_ROUND_DEG) * CONFIG.NOWCAST_ROUND_DEG).toFixed(2);
+    return { lat: r(p.lat), lng: r(p.lng) };
+  },
+  async load(force) {
+    const w = this.where(), key = w.lat + "," + w.lng;
+    if (!force && key === this.lastKey && Date.now() - this.lastAt < CONFIG.NOWCAST_REFRESH_MS - 1000) return;
+    this.lastKey = key; this.lastAt = Date.now();
+    const q = new URLSearchParams({ latitude: w.lat, longitude: w.lng, minutely_15: "precipitation,precipitation_probability",
+      forecast_minutely_15: "13", timezone: CONFIG.TZ });
+    try {
+      const d = await fetchJson(CONFIG.NOWCAST_URL + "?" + q);
+      const m = d.minutely_15 || {}, now = Date.now();
+      // Horas locales "YYYY-MM-DDTHH:MM" → ms con el desfase que informa la API.
+      const toMs = (t) => Date.parse(t + ":00Z") - (d.utc_offset_seconds || 0) * 1000;
+      const slots = (m.time || []).map((t, i) => ({ t: toMs(t), mm: +m.precipitation[i] || 0, p: +m.precipitation_probability[i] || 0 }))
+        .filter((x) => x.t + 15 * 60e3 > now).slice(0, 12);
+      if (!slots.length) throw new Error("sin datos");
+      this.render(slots);
+    } catch (e) {
+      console.warn("Pronóstico corto no disponible:", e);
+      $("#ncText").textContent = "El pronóstico de las próximas horas no está disponible ahora.";
+      $("#ncBars").replaceChildren(); $("#ncAxis").replaceChildren(); $("#ncStamp").textContent = "";
+    }
+  },
+  label(mmh) { return mmh >= 7.6 ? "lluvia fuerte" : mmh >= 2.5 ? "lluvia moderada" : "lluvia débil"; },
+  render(slots) {
+    const wet = slots.filter((x) => x.mm >= 0.1);
+    const maxP = Math.max(...slots.map((x) => x.p));
+    let txt;
+    if (wet.length) {
+      const first = wet[0], peak = wet.reduce((a, b) => (b.mm > a.mm ? b : a));
+      const start = first.t <= Date.now() ? "ahora" : "desde las " + fmtTime(first.t);
+      txt = `Se espera ${this.label(peak.mm * 4)} ${start} (máximo ~${(peak.mm * 4).toFixed(1).replace(".", ",")} mm/h a las ${fmtTime(peak.t)}).`;
+    } else if (maxP >= 50) {
+      txt = `No se espera lluvia en cantidad, pero la probabilidad llega a ${maxP}%.`;
+    } else {
+      txt = "Sin lluvia prevista en las próximas 3 horas.";
+    }
+    $("#nowcast").classList.toggle("wet", wet.length > 0);
+    $("#ncText").textContent = txt + (Geo.pos ? "" : " (zona: Gran Asunción)");
+    $("#ncStamp").textContent = "actualizado " + fmtTime(Date.now());
+    const max = Math.max(2.5, ...slots.map((x) => x.mm * 4));
+    $("#ncBars").replaceChildren(...slots.map((x) => el("span", { class: x.mm >= 0.1 ? "" : "dry",
+      style: `height:${Math.max(4, Math.round((x.mm * 4 / max) * 100))}%`, title: `${fmtTime(x.t)}: ${(x.mm * 4).toFixed(1)} mm/h, ${x.p}%` })));
+    $("#ncAxis").replaceChildren(el("span", { text: fmtTime(slots[0].t) }), el("span", { text: fmtTime(slots[Math.floor(slots.length / 2)].t) }), el("span", { text: fmtTime(slots[slots.length - 1].t + 15 * 60e3) }));
+  },
+};
+
+/* =====================================================================
+   MODO MANEJO
+   ---------------------------------------------------------------------
+   Pantalla simple con botones grandes, avisos por voz y la pantalla
+   siempre encendida (Wake Lock, donde el navegador lo permite). No se
+   puede forzar a Waze o Google Maps a evitar un punto: el botón abre Waze,
+   que recalcula con los reportes de su comunidad.
+   ===================================================================== */
+const Drive = {
+  active: false, voice: true, lock: null,
+  async toggle(on = !this.active) {
+    this.active = on;
+    document.body.classList.toggle("drive", on);
+    $("#driveBtn").setAttribute("aria-pressed", String(on));
+    if (on) {
+      if (Geo.watchId === null) Geo.toggle();
+      await this.keepAwake();
+      this.say("Modo manejo activado. Te aviso si hay un raudal en tu camino.");
+      Proximity.check();
+    } else {
+      if (this.lock) { try { await this.lock.release(); } catch (e) {} this.lock = null; }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+    }
+    if (map) setTimeout(() => map.invalidateSize(), 50);
+  },
+  async keepAwake() {
+    if (!this.active || !("wakeLock" in navigator)) return;
+    try { this.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* sin batería suficiente o no permitido */ }
+  },
+  say(text) {
+    if (!this.active || !this.voice || !("speechSynthesis" in window) || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "es-ES";
+    const v = speechSynthesis.getVoices().find((x) => /^es(-|_)(PY|AR|419|US|MX)/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^es/i.test(x.lang));
+    if (v) { u.voice = v; u.lang = v.lang; }
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  },
+  init() {
+    $("#driveBtn").addEventListener("click", () => this.toggle());
+    $("#driveExit").addEventListener("click", () => this.toggle(false));
+    $("#driveVoice").addEventListener("click", (e) => {
+      this.voice = !this.voice;
+      e.currentTarget.setAttribute("aria-pressed", String(this.voice));
+      if (!this.voice && "speechSynthesis" in window) speechSynthesis.cancel();
+      else this.say("Voz activada.");
+    });
+    // El Wake Lock se suelta al cambiar de app: se vuelve a pedir al regresar.
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") this.keepAwake(); });
+  },
+};
+
+/* =====================================================================
+   VERSIÓN NUEVA
+   ---------------------------------------------------------------------
+   GitHub Actions publica version.json con el commit del código. Si cambia
+   mientras la app está abierta, se ofrece recargar (nunca se recarga sola:
+   podría cortar un reporte a medio escribir).
+   ===================================================================== */
+const Version = {
+  current: null,
+  async check() {
+    try {
+      const v = (await fetchJson(CONFIG.VERSION_URL, 0)).version;
+      if (!v) return;
+      if (this.current === null) { this.current = v; return; }
+      if (v !== this.current) $("#updBanner").classList.add("show");
+    } catch (e) { /* en local no hay version.json: no pasa nada */ }
+  },
+  init() {
+    $("#updBtn").addEventListener("click", () => location.reload());
+    this.check();
+    setInterval(() => this.check(), CONFIG.VERSION_CHECK_MS);
+    // Al volver a la app (celular desbloqueado, pestaña de nuevo al frente).
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { this.check(); if (Date.now() - (Official.lastRefresh || 0) > 5 * 60e3) Official.refresh(); } });
   },
 };
 
@@ -1624,6 +2066,12 @@ function initManifest() {
   Official.refresh();
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
+  Version.init();
+  ReportStore.onChange((ev) => Reports.onStoreChange(ev));
+  ReportStore.init();
+  Drive.init();
+  Nowcast.load();
+  setInterval(() => Nowcast.load(), CONFIG.NOWCAST_REFRESH_MS);
   setInterval(() => Proximity.check(), CONFIG.PROXIMITY_CHECK_MS);
   setInterval(() => { Reports.render(); }, 60 * 1000); // actualiza "hace X min" y vencimientos
 })();

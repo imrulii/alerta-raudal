@@ -1,0 +1,140 @@
+-- Raudales Alerta PY — esquema de reportes compartidos (Supabase / Postgres).
+-- Aplicado en el proyecto el 19/12/2026. Copia de referencia: si se cambia la
+-- base, actualizar este archivo.
+--
+-- Diseño:
+-- * Sin cuentas. Cada dispositivo genera un secreto aleatorio; el servidor
+--   sólo guarda su hash sha256 en tablas que el público NO puede leer.
+-- * El público sólo LEE reportes vigentes. Toda escritura pasa por funciones
+--   (add_report, remove_report, vote_report) que validan y limitan.
+-- * Límites: 3 reportes por dispositivo cada 10 min; 60 en total por minuto;
+--   sólo dentro de Gran Asunción y alrededores; nota de hasta 140 caracteres.
+-- * Vence a las 3 h. Cada «sigue el agua» de otro dispositivo lo extiende a
+--   3 h desde ese momento (máximo 6 h desde el reporte). Con 2 «ya bajó» más
+--   que «sigue», se da por terminado.
+-- * pg_cron borra cada 15 min lo vencido hace más de 1 h.
+
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  lat double precision not null check (lat between -26.2 and -24.8),
+  lng double precision not null check (lng between -58.2 and -56.8),
+  note text not null default '' check (char_length(note) <= 140),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '3 hours',
+  sigue int not null default 0,
+  bajo int not null default 0
+);
+create index reports_expires_idx on public.reports (expires_at);
+
+create table public.report_owners (
+  report_id uuid primary key references public.reports(id) on delete cascade,
+  token_hash text not null,
+  created_at timestamptz not null default now()
+);
+create index report_owners_token_idx on public.report_owners (token_hash, created_at);
+
+create table public.report_votes (
+  report_id uuid not null references public.reports(id) on delete cascade,
+  voter_hash text not null,
+  kind text not null check (kind in ('sigue', 'bajo')),
+  created_at timestamptz not null default now(),
+  primary key (report_id, voter_hash)
+);
+
+alter table public.reports enable row level security;
+alter table public.report_owners enable row level security;   -- sin políticas: nadie de afuera lee
+alter table public.report_votes enable row level security;    -- sin políticas: nadie de afuera lee
+
+create policy "leer reportes vigentes" on public.reports
+  for select to anon, authenticated using (expires_at > now());
+revoke insert, update, delete, truncate on public.reports from anon, authenticated;
+grant select on public.reports to anon, authenticated;
+revoke all on public.report_owners, public.report_votes from anon, authenticated;
+
+create or replace function public._token_hash(token text)
+returns text language sql immutable set search_path = '' as $$
+  select encode(extensions.digest(token, 'sha256'), 'hex')
+$$;
+revoke all on function public._token_hash(text) from public, anon, authenticated;
+
+create or replace function public.add_report(p_lat double precision, p_lng double precision, p_note text, p_token text)
+returns public.reports language plpgsql security definer set search_path = '' as $$
+declare h text; r public.reports;
+begin
+  if p_token is null or char_length(p_token) < 32 or char_length(p_token) > 128 then
+    raise exception 'token inválido' using errcode = '22023';
+  end if;
+  if p_lat is null or p_lng is null or p_lat not between -26.2 and -24.8 or p_lng not between -58.2 and -56.8 then
+    raise exception 'El punto está fuera de la zona de la app (Gran Asunción y alrededores).' using errcode = 'P0001';
+  end if;
+  h := public._token_hash(p_token);
+  if (select count(*) from public.report_owners o where o.token_hash = h and o.created_at > now() - interval '10 minutes') >= 3 then
+    raise exception 'Demasiados reportes seguidos. Esperá unos minutos.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.reports x where x.created_at > now() - interval '1 minute') >= 60 then
+    raise exception 'Hay muchos reportes en este momento. Probá en un minuto.' using errcode = 'P0001';
+  end if;
+  insert into public.reports (lat, lng, note)
+    values (p_lat, p_lng, left(regexp_replace(coalesce(p_note, ''), '[[:cntrl:]]+', ' ', 'g'), 140))
+    returning * into r;
+  insert into public.report_owners (report_id, token_hash) values (r.id, h);
+  return r;
+end $$;
+
+create or replace function public.remove_report(p_id uuid, p_token text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare h text := public._token_hash(coalesce(p_token, ''));
+begin
+  if not exists (select 1 from public.report_owners o where o.report_id = p_id and o.token_hash = h) then
+    raise exception 'Sólo podés quitar tus propios reportes.' using errcode = '42501';
+  end if;
+  delete from public.reports where id = p_id;
+  return true;
+end $$;
+
+create or replace function public.vote_report(p_id uuid, p_kind text, p_token text)
+returns public.reports language plpgsql security definer set search_path = '' as $$
+declare h text; r public.reports;
+begin
+  if p_kind not in ('sigue', 'bajo') then raise exception 'voto inválido' using errcode = '22023'; end if;
+  if p_token is null or char_length(p_token) < 32 or char_length(p_token) > 128 then
+    raise exception 'token inválido' using errcode = '22023';
+  end if;
+  h := public._token_hash(p_token);
+  if exists (select 1 from public.report_owners o where o.report_id = p_id and o.token_hash = h) then
+    raise exception 'No podés votar tu propio reporte.' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.reports x where x.id = p_id and x.expires_at > now()) then
+    raise exception 'El reporte ya venció.' using errcode = 'P0002';
+  end if;
+  insert into public.report_votes (report_id, voter_hash, kind) values (p_id, h, p_kind)
+    on conflict (report_id, voter_hash) do update set kind = excluded.kind, created_at = now();
+  update public.reports x set
+      sigue = (select count(*) from public.report_votes v where v.report_id = p_id and v.kind = 'sigue'),
+      bajo  = (select count(*) from public.report_votes v where v.report_id = p_id and v.kind = 'bajo')
+    where x.id = p_id returning * into r;
+  if r.bajo - r.sigue >= 2 then
+    update public.reports set expires_at = now() where id = p_id returning * into r;
+  elsif p_kind = 'sigue' then
+    update public.reports set expires_at = least(now() + interval '3 hours', created_at + interval '6 hours')
+      where id = p_id and expires_at < now() + interval '3 hours' returning * into r;
+    if r is null then select * into r from public.reports where id = p_id; end if;
+  end if;
+  return r;
+end $$;
+
+-- Las tres funciones son SECURITY DEFINER y públicas a propósito: son la única
+-- puerta de escritura y validan todo adentro (el aviso del linter es esperado).
+revoke all on function public.add_report(double precision, double precision, text, text) from public;
+revoke all on function public.remove_report(uuid, text) from public;
+revoke all on function public.vote_report(uuid, text, text) from public;
+grant execute on function public.add_report(double precision, double precision, text, text) to anon, authenticated;
+grant execute on function public.remove_report(uuid, text) to anon, authenticated;
+grant execute on function public.vote_report(uuid, text, text) to anon, authenticated;
+
+alter publication supabase_realtime add table public.reports;
+alter table public.reports replica identity full;
+
+create extension if not exists pg_cron;
+select cron.schedule('borrar-reportes-vencidos', '*/15 * * * *',
+  $$delete from public.reports where expires_at < now() - interval '1 hour'$$);
