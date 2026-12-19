@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raudales Alerta PY</title>
+<meta name="description" content="Radar de lluvia, puntos críticos de raudales, reportes y alertas oficiales en Gran Asunción. Referencia informativa.">
+<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raudales PY">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- Ícono SVG embebido (gota + ola). El manifest se arma en JS, ver sección PWA. -->
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%232563eb'/%3E%3Cpath d='M256 78c-58 88-126 166-126 244a126 126 0 0 0 252 0c0-78-68-156-126-244z' fill='%23fff'/%3E%3Cpath d='M150 340c36 26 72 26 106 0s70-26 106 0' stroke='%232563eb' stroke-width='26' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<!-- Leaflet 1.9.4 desde cdnjs, con SRI (hash calculado el 19/12/2026 sobre los archivos servidos por cdnjs). -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+      integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+        integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<style>
+/* =====================================================================
+   ESTILOS
+   Dirección de diseño (skill ui-ux-pro-max, perfiles "GIS / Web Map",
+   "Ride Hailing / Transportation" y "Emergency SOS & Safety"):
+   - El mapa es la región principal; controles flotantes y hoja inferior.
+   - Un solo acento de interfaz (azul de seguridad) + rojo de alerta.
+   - Íconos SVG de un solo trazo (estilo Lucide), nunca emojis.
+   - Texto ≥ 4.5:1 en claro y oscuro; controles ≥ 48 px; respeta
+     prefers-reduced-motion y las áreas seguras del celular.
+   Fuentes del sistema (sin fuentes remotas: carga más rápido y sin rastreo).
+   ===================================================================== */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, .86);
+  --surface-2: #f1f5f9;
+  --fg: #0f172a;
+  --muted: #475569;          /* 7.5:1 sobre blanco */
+  --border: #e2e8f0;         /* decorativo */
+  --control-border: #64748b; /* 4.7:1, para bordes que delimitan controles */
+  --primary: #2563eb;        /* blanco encima: 5.2:1 */
+  --on-primary: #ffffff;
+  --primary-soft: #dbeafe;
+  --danger: #dc2626;         /* blanco encima: 4.8:1 */
+  --on-danger: #ffffff;
+  --danger-soft: #fee2e2;
+  --warn: #f59e0b;           /* texto oscuro encima: 9:1 */
+  --on-warn: #0f172a;
+  --report: #ea580c;         /* texto oscuro encima: 5:1 */
+  --on-report: #0f172a;
+  --ok: #15803d;
+  --user: #2563eb;
+  --ring: #2563eb;
+  --scrim: rgba(15, 23, 42, .55);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 8px rgba(15, 23, 42, .08);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, .12), 0 12px 32px rgba(15, 23, 42, .12);
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  --tap: 48px;
+  --icon: 22px;
+  --t-fast: 120ms; --t-med: 220ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1220;
+    --surface: #111a2e;
+    --surface-glass: rgba(17, 26, 46, .86);
+    --surface-2: #1b2640;
+    --fg: #f1f5f9;
+    --muted: #a5b4c8;          /* 7.6:1 sobre --surface */
+    --border: #24314d;
+    --control-border: #7c8ba3;
+    --primary: #60a5fa;        /* texto oscuro encima: 8:1 */
+    --on-primary: #0b1220;
+    --primary-soft: #1e3a8a;
+    --danger: #f87171;
+    --on-danger: #0b1220;
+    --danger-soft: #4c1d1d;
+    --warn: #fbbf24;
+    --on-warn: #0b1220;
+    --report: #fb923c;
+    --on-report: #0b1220;
+    --ok: #4ade80;
+    --user: #60a5fa;
+    --ring: #93c5fd;
+    --scrim: rgba(0, 0, 0, .65);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .35);
+    --shadow-md: 0 6px 16px rgba(0, 0, 0, .5), 0 16px 40px rgba(0, 0, 0, .4);
+  }
+  /* Oscurece sólo el mapa base (el radar va en otro pane y no se filtra). */
+  .leaflet-tile-pane .basemap { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+  .leaflet-container { background: #0e1626; }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+body { display: flex; flex-direction: column; overflow: hidden; }
+button, a, input, textarea { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.icon { width: var(--icon); height: var(--icon); flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sm { --icon: 18px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Mapa (región principal) ---------- */
+main { position: relative; flex: 1; min-height: 0; }
+#map { position: absolute; inset: 0; }
+#mapFallback { position: absolute; inset: 0; display: none; padding: var(--s-6); text-align: center; align-items: center; justify-content: center; flex-direction: column; gap: var(--s-2); background: var(--surface-2); }
+#mapFallback.show { display: flex; }
+
+/* ---------- Capa flotante superior ---------- */
+.overlay-top {
+  position: absolute; z-index: 1000; left: 0; right: 0; top: 0;
+  padding: calc(var(--safe-t) + var(--s-3)) calc(var(--safe-r) + var(--s-3)) 0 calc(var(--safe-l) + var(--s-3));
+  display: grid; gap: var(--s-2); pointer-events: none;
+}
+.overlay-top > * { pointer-events: auto; }
+.appbar {
+  display: flex; align-items: center; gap: var(--s-3);
+  background: var(--surface-glass); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3); min-height: 56px;
+}
+.brand { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; flex: none; }
+.brand-mark .icon { --icon: 20px; }
+.brand h1 { font-size: 1.05rem; line-height: 1.2; margin: 0; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.brand p { margin: 0; font-size: .78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status-chip {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: var(--r-pill);
+  background: var(--surface-2); font-size: .8rem; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.status-chip.err .status-dot { background: var(--danger); }
+.status-chip.wait .status-dot { background: var(--warn); }
+.disclaimer {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  background: var(--warn); color: var(--on-warn); font-weight: 700; font-size: .8rem; line-height: 1.3;
+  padding: 6px 12px; border-radius: var(--r-pill); box-shadow: var(--shadow-sm);
+}
+.disclaimer .icon { --icon: 16px; }
+.netbanner { display: none; background: var(--fg); color: var(--bg); font-size: .85rem; font-weight: 600; padding: 8px 12px; border-radius: var(--r-md); }
+.netbanner.show { display: flex; gap: 8px; align-items: center; }
+
+/* ---------- Banner de alerta de proximidad ---------- */
+#alertBar {
+  display: none; align-items: flex-start; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-radius: var(--r-md); box-shadow: var(--shadow-md); font-weight: 700; font-size: 1rem; line-height: 1.35;
+}
+#alertBar.show { display: flex; animation: drop var(--t-med) var(--ease); }
+#alertBar.lvl-yellow { background: var(--warn); color: var(--on-warn); }
+#alertBar.lvl-red { background: var(--danger); color: var(--on-danger); }
+#alertBar.lvl-info { background: var(--surface); color: var(--fg); border-left: 6px solid var(--primary); }
+#alertBar .level { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; opacity: .9; }
+#alertBar .msg { flex: 1; padding-top: 2px; }
+#alertBar .icon { --icon: 26px; margin-top: 2px; }
+#alertBar button { width: 40px; height: 40px; border-radius: 10px; border: 0; background: rgba(0,0,0,.12); display: grid; place-items: center; cursor: pointer; flex: none; }
+@keyframes drop { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Controles flotantes ---------- */
+.fab-col { position: absolute; z-index: 999; right: calc(var(--safe-r) + var(--s-3)); bottom: 96px; display: grid; gap: var(--s-2); }
+.fab {
+  width: 52px; height: 52px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-glass);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow-sm);
+  display: grid; place-items: center; cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast);
+}
+.fab:active { background: var(--surface-2); }
+.fab[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.fab.tracking .icon { animation: spin 2.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.cta {
+  position: absolute; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: var(--s-4);
+  display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 26px 0 20px;
+  border: 0; border-radius: var(--r-pill); background: var(--report); color: var(--on-report);
+  font-size: 1.08rem; font-weight: 800; letter-spacing: -.005em; box-shadow: var(--shadow-md); cursor: pointer; white-space: nowrap;
+  transition: filter var(--t-fast) var(--ease), box-shadow var(--t-fast);
+}
+.cta:active { filter: brightness(.92); }
+.cta .icon { --icon: 24px; stroke-width: 2.4; }
+
+#pickHint {
+  position: absolute; z-index: 1001; left: calc(var(--safe-l) + var(--s-3)); right: calc(var(--safe-r) + var(--s-3)); bottom: 92px;
+  display: none; align-items: center; gap: var(--s-3); background: var(--fg); color: var(--bg); font-weight: 700;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); border-radius: var(--r-md); box-shadow: var(--shadow-md);
+}
+#pickHint.show { display: flex; }
+#pickHint span { flex: 1; }
+#toast {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 1002;
+  background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: var(--r-md); font-weight: 600; max-width: 92%;
+  display: none; text-align: center; box-shadow: var(--shadow-md);
+}
+#toast.show { display: block; animation: drop var(--t-med) var(--ease); }
+
+/* ---------- Botones ---------- */
+.btn {
+  min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-md); border: 1px solid var(--control-border);
+  background: var(--surface); color: var(--fg); font-weight: 700; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  transition: background var(--t-fast) var(--ease), filter var(--t-fast);
+}
+.btn:active { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.btn.danger { background: var(--danger); color: var(--on-danger); border-color: var(--danger); }
+.btn.report { background: var(--report); color: var(--on-report); border-color: var(--report); }
+.btn.primary:active, .btn.danger:active, .btn.report:active { filter: brightness(.92); }
+.btn.quiet { border-color: transparent; background: var(--surface-2); }
+.btn.block { width: 100%; justify-content: flex-start; }
+.btn.block .trail { margin-left: auto; opacity: .7; }
+.btn-icon { width: var(--tap); padding: 0; }
+
+/* ---------- Hoja inferior ---------- */
+#sheet {
+  position: relative; z-index: 1001; margin-top: -18px; background: var(--surface); color: var(--fg);
+  border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px rgba(15, 23, 42, .14);
+  padding-bottom: var(--safe-b); display: flex; flex-direction: column; max-height: 38vh;
+  transition: max-height var(--t-med) var(--ease);
+}
+#sheet.collapsed { max-height: 112px; }
+#sheet.collapsed .sheet-body { display: none; }
+.sheet-handle { display: flex; justify-content: center; align-items: center; height: 26px; border: 0; background: transparent; cursor: pointer; width: 100%; }
+.sheet-handle::before { content: ""; width: 42px; height: 5px; border-radius: 3px; background: var(--control-border); opacity: .6; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 var(--s-3) var(--s-2); padding: 4px; background: var(--surface-2); border-radius: var(--r-md); }
+.tabs [role="tab"] {
+  position: relative; min-height: 52px; border: 0; border-radius: 11px; background: transparent; color: var(--muted);
+  font-weight: 700; font-size: .78rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast);
+}
+.tabs [role="tab"] .icon { --icon: 20px; }
+.tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
+.badge {
+  position: absolute; top: 4px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--danger); color: var(--on-danger); font-size: .7rem; font-weight: 800; line-height: 18px; text-align: center;
+}
+.badge[hidden] { display: none; }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--s-1) var(--s-4) var(--s-5); }
+[role="tabpanel"][hidden] { display: none; }
+.section-title { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: var(--s-4) 0 var(--s-2); }
+.section-title:first-child { margin-top: var(--s-2); }
+.muted { color: var(--muted); font-size: .88rem; }
+.row { display: flex; gap: var(--s-2); align-items: center; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s-3) var(--s-4); }
+.card + .card { margin-top: var(--s-2); }
+.notice { display: flex; gap: var(--s-2); align-items: flex-start; background: var(--danger-soft); color: var(--fg); padding: var(--s-3); border-radius: var(--r-md); font-weight: 600; font-size: .9rem; margin-bottom: var(--s-3); }
+.notice[hidden] { display: none; }
+.notice .icon { color: var(--danger); }
+
+/* Radar */
+.player { display: flex; align-items: center; gap: var(--s-3); background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-2); }
+.play {
+  width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary);
+  display: grid; place-items: center; cursor: pointer; flex: none; box-shadow: var(--shadow-sm);
+}
+.play .icon { fill: currentColor; stroke: none; }
+.player-mid { flex: 1; min-width: 0; }
+.player-time { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+#frameLabel { font-size: 1.15rem; font-weight: 800; }
+.player-time .muted { font-size: .78rem; }
+input[type=range] { width: 100%; height: 32px; margin: 0; accent-color: var(--primary); }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); margin-top: var(--s-3); }
+.switch { position: relative; width: 56px; height: 32px; border-radius: 16px; border: 0; background: var(--control-border); cursor: pointer; flex: none; transition: background var(--t-fast); }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform var(--t-med) var(--ease); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch[aria-checked="true"]::after { transform: translateX(24px); }
+.switch-hit { padding: 8px; margin: -8px; border: 0; background: transparent; cursor: pointer; }
+.rain-card { display: flex; gap: var(--s-3); align-items: flex-start; margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--primary-soft); }
+.rain-card .icon { color: var(--primary); margin-top: 2px; }
+@media (prefers-color-scheme: dark) { .rain-card { background: var(--surface-2); } }
+.legend { display: flex; gap: var(--s-4); flex-wrap: wrap; margin-top: var(--s-3); font-size: .85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--fg); }
+.swatch.crit { background: #dc2626; }
+.swatch.rep { background: #ea580c; border-radius: 3px; transform: rotate(45deg); }
+.swatch.me { background: var(--user); }
+
+/* Listas */
+ul.list { list-style: none; margin: 0; padding: 0; }
+ul.list li { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; padding: var(--s-3) 0; border-bottom: 1px solid var(--border); }
+/* Acciones en su propia línea (reportes propios: Ver + Ya no hay raudal), alineadas con el texto */
+.li-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 0 0 calc(100% - 40px - var(--s-3)); margin-left: auto; }
+ul.list li:last-child { border-bottom: 0; }
+.li-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.li-icon.crit { background: var(--danger-soft); color: var(--danger); }
+.li-icon.rep { background: #ffedd5; color: #9a3412; }
+@media (prefers-color-scheme: dark) { .li-icon.rep { background: #431407; color: var(--report); } }
+.li-main { flex: 1; min-width: 0; }
+.li-main strong { display: block; font-size: .95rem; line-height: 1.3; }
+.li-main .muted { font-size: .82rem; }
+.tag { display: inline-block; font-size: .7rem; font-weight: 800; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--muted); vertical-align: 1px; }
+.tag.hot { background: var(--danger); color: var(--on-danger); }
+.empty { text-align: center; padding: var(--s-5) var(--s-3); color: var(--muted); }
+.empty .icon { --icon: 36px; opacity: .6; }
+
+/* Alertas oficiales */
+.feed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin: var(--s-4) 0 var(--s-2); }
+.feed-head .section-title { margin: 0; }
+.src { font-size: .75rem; color: var(--muted); }
+.fc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); }
+.fc { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-3); display: grid; gap: 4px; align-content: start; }
+.fc .when { font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.fc .temp { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fc .txt { font-size: .8rem; line-height: 1.35; color: var(--muted); }
+.fc.rain { box-shadow: inset 0 0 0 2px var(--primary); }
+.days { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.days .fc { min-width: 128px; scroll-snap-align: start; }
+.feed-item { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; min-height: var(--tap); }
+.feed-item:last-child { border-bottom: 0; }
+.feed-item .li-main strong { font-weight: 700; }
+.feed-item .ext { opacity: .6; }
+.skeleton { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; margin: 10px 0; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.links { display: grid; gap: var(--s-2); }
+.privacy { margin-top: var(--s-4); font-size: .8rem; color: var(--muted); }
+
+/* ---------- Diálogo de reporte ---------- */
+dialog { border: 0; border-radius: var(--r-lg); padding: 0; width: min(480px, calc(100vw - 24px)); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-md); }
+dialog::backdrop { background: var(--scrim); }
+dialog form { padding: var(--s-5) var(--s-4) var(--s-4); display: grid; gap: var(--s-3); }
+dialog h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.01em; }
+.where { display: flex; gap: var(--s-2); align-items: center; background: var(--surface-2); padding: var(--s-3); border-radius: var(--r-md); font-weight: 600; font-size: .92rem; }
+.where .icon { color: var(--report); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+label.lbl { font-weight: 700; font-size: .9rem; }
+.hint { font-size: .8rem; color: var(--muted); margin-top: -6px; }
+dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-radius: var(--r-md); border: 1px solid var(--control-border); background: var(--bg); resize: vertical; }
+.dlg-actions { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); margin-top: var(--s-1); }
+
+/* ---------- Marcadores y popups de Leaflet ---------- */
+.mk { display: grid; place-items: center; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.35); }
+.mk svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mk.crit { width: 30px; height: 30px; border-radius: 50%; background: #dc2626; }
+.mk.rep { width: 28px; height: 28px; border-radius: 8px; background: #ea580c; transform: rotate(45deg); }
+.mk.rep svg { transform: rotate(-45deg); }
+.me-dot { width: 20px; height: 20px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.4); position: relative; }
+.me-dot::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid #2563eb; animation: pulse 2s ease-out infinite; }
+@keyframes pulse { from { transform: scale(.5); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.leaflet-popup-content-wrapper { border-radius: var(--r-md); background: var(--surface); color: var(--fg); box-shadow: var(--shadow-md); }
+.leaflet-popup-tip { background: var(--surface); }
+.leaflet-popup-content { margin: 14px 16px; font: 15px/1.45 var(--font); }
+.leaflet-popup-content strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.leaflet-popup-content .btn { margin-top: var(--s-2); width: 100%; }
+.leaflet-container a.leaflet-popup-close-button { width: 32px; height: 32px; font-size: 22px; line-height: 30px; color: var(--muted); }
+.leaflet-control-attribution { font-size: 11px; background: var(--surface-glass) !important; color: var(--muted); border-radius: 8px 0 0 0; }
+.leaflet-control-attribution a { color: var(--primary); }
+.leaflet-bar { border: 1px solid var(--border) !important; border-radius: var(--r-md) !important; overflow: hidden; box-shadow: var(--shadow-sm) !important; }
+.leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; background: var(--surface-glass); color: var(--fg); border-bottom-color: var(--border); }
+.leaflet-top.leaflet-left { display: none; } /* el zoom se ubica abajo a la izquierda */
+.leaflet-bottom.leaflet-left { margin-bottom: 96px; }
+
+@media (min-width: 900px) {
+  .overlay-top { max-width: 560px; }
+  #sheet { max-height: 42vh; }
+  .sheet-body, .tabs { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+}
+@media (max-width: 380px) {
+  .brand p { display: none; }
+  .cta { font-size: 1rem; padding: 0 20px 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- Íconos SVG (trazos estilo Lucide, dibujados a mano para este archivo) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.7 6.3 9.1a7.5 7.5 0 1 0 11.4 0z"/><path d="M7 15c1.7 1.2 3.3 1.2 5 0s3.3-1.2 5 0"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.5-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M16 14v6M8 14v6M12 16v6"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.8M16.9 11.2A10 10 0 0 1 19 12.9M12 20h.01"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+</svg>
+
+<main>
+  <div id="map" role="region" aria-label="Mapa de raudales y radar de lluvia"></div>
+  <div id="mapFallback" role="status">
+    <svg class="icon" style="--icon:40px" aria-hidden="true"><use href="#i-wifi-off"/></svg>
+    <strong>No se pudo cargar el mapa.</strong>
+    <span class="muted">Revisá tu conexión. Los puntos críticos, tus reportes y las alertas oficiales siguen disponibles abajo.</span>
+  </div>
+
+  <div class="overlay-top">
+    <header class="appbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-drop"/></svg></span>
+        <div>
+          <h1>Raudales Alerta PY</h1>
+          <p>Gran Asunción · datos de referencia</p>
+        </div>
+      </div>
+      <span class="status-chip wait" id="radarChip" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="radarStamp">Radar: cargando…</span>
+      </span>
+    </header>
+    <div class="disclaimer" role="note">
+      <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      Referencia informativa. No cruces calles con agua. Seguí las alertas oficiales.
+    </div>
+    <div id="netBanner" class="netbanner" role="status">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-wifi-off"/></svg>
+      Sin conexión: el mapa, el radar y las alertas pueden no actualizarse.
+    </div>
+    <div id="alertBar" role="alert" aria-live="assertive">
+      <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+      <div class="msg"><span class="level" id="alertLevel"></span><span id="alertMsg"></span></div>
+      <button type="button" id="alertClose" aria-label="Ocultar aviso"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+
+  <div id="pickHint" role="status">
+    <span>Tocá el mapa donde está el raudal</span>
+    <button type="button" class="btn quiet" id="pickCancel">Cancelar</button>
+  </div>
+
+  <div class="fab-col">
+    <button type="button" class="fab" id="radarFab" aria-pressed="true" aria-label="Mostrar u ocultar radar de lluvia" title="Radar de lluvia">
+      <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>
+    </button>
+    <button type="button" class="fab" id="locateBtn" aria-pressed="false" aria-label="Mi ubicación" title="Mi ubicación">
+      <svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>
+    </button>
+  </div>
+
+  <button type="button" class="cta" id="reportBtn">
+    <svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>
+    Reportar raudal acá
+  </button>
+  <div id="toast" role="status" aria-live="polite"></div>
+</main>
+
+<section id="sheet" aria-label="Panel de información">
+  <button type="button" class="sheet-handle" id="collapseBtn" aria-expanded="true" aria-controls="sheetBody">
+    <span class="sr-only" id="collapseLabel">Contraer panel</span>
+  </button>
+  <div class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" id="tab-mapa" aria-controls="tp-mapa" aria-selected="true">
+      <svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Mapa
+    </button>
+    <button role="tab" id="tab-puntos" aria-controls="tp-puntos" aria-selected="false" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Puntos
+    </button>
+    <button role="tab" id="tab-reportes" aria-controls="tp-reportes" aria-selected="false" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Reportes
+      <span class="badge" id="reportsBadge" hidden></span>
+    </button>
+    <button role="tab" id="tab-alertas" aria-controls="tp-alertas" aria-selected="false" tabindex="-1">
+      <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>Alertas
+      <span class="badge" id="alertsBadge" hidden></span>
+    </button>
+  </div>
+
+  <div class="sheet-body" id="sheetBody">
+    <!-- ===== Mapa / radar ===== -->
+    <div role="tabpanel" id="tp-mapa" aria-labelledby="tab-mapa">
+      <div class="notice" id="radarNotice" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span id="radarNoticeText"></span></div>
+      <div class="player">
+        <button type="button" class="play" id="playBtn" aria-label="Reproducir animación del radar">
+          <svg class="icon" aria-hidden="true"><use href="#i-play" id="playIcon"/></svg>
+        </button>
+        <div class="player-mid">
+          <div class="player-time"><span id="frameLabel">--:--</span><span class="muted" id="frameHint">Radar de lluvia</span></div>
+          <input type="range" id="frameSlider" min="0" max="0" value="0" aria-label="Momento del radar">
+        </div>
+      </div>
+      <div class="rain-card" role="status" aria-live="polite">
+        <svg class="icon" aria-hidden="true"><use href="#i-rain"/></svg>
+        <div><strong id="rainTitle">Lluvia cerca tuyo</strong><div class="muted" id="rainStatus">Activá «Mi ubicación» para ver si hay lluvia en el radar cerca tuyo.</div></div>
+      </div>
+      <div class="legend" aria-label="Referencias del mapa">
+        <span><span class="swatch crit" aria-hidden="true"></span>Punto crítico</span>
+        <span><span class="swatch rep" aria-hidden="true"></span>Reporte (vence a las 3 h)</span>
+        <span><span class="swatch me" aria-hidden="true"></span>Vos</span>
+      </div>
+      <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>.</p>
+    </div>
+
+    <!-- ===== Puntos críticos ===== -->
+    <div role="tabpanel" id="tp-puntos" aria-labelledby="tab-puntos" hidden>
+      <h2 class="section-title">Puntos críticos conocidos</h2>
+      <p class="muted">Lugares donde se forman raudales con frecuencia, según prensa y la Policía Municipal de Tránsito.</p>
+      <ul class="list" id="pointsList"></ul>
+    </div>
+
+    <!-- ===== Reportes ===== -->
+    <div role="tabpanel" id="tp-reportes" aria-labelledby="tab-reportes" hidden>
+      <h2 class="section-title">Reportes activos</h2>
+      <p class="muted">Guardados <strong>sólo en este dispositivo</strong>. Vencen a las 3 horas.</p>
+      <ul class="list" id="reportsList"></ul>
+      <div class="empty" id="reportsEmpty">
+        <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+        <p>No hay reportes activos.</p>
+      </div>
+    </div>
+
+    <!-- ===== Alertas oficiales y fuentes ===== -->
+    <div role="tabpanel" id="tp-alertas" aria-labelledby="tab-alertas" hidden>
+      <div class="card" style="border-left:5px solid var(--danger)">
+        <div class="row" style="align-items:flex-start">
+          <svg class="icon" aria-hidden="true" style="color:var(--danger);margin-top:2px"><use href="#i-alert"/></svg>
+          <div style="flex:1">
+            <strong>Aviso meteorológico vigente (DMH)</strong>
+            <p class="muted" style="margin:4px 0 10px">La DMH no publica su aviso en un formato que esta página pueda leer. Abrilo en el sitio oficial:</p>
+            <a class="btn danger" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso de la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="feed-head"><h2 class="section-title">Pronóstico de la DMH</h2><span class="src" id="fcStamp"></span></div>
+      <div id="fcToday" class="fc-grid"><div class="skeleton"></div></div>
+      <div class="feed-head"><h3 class="section-title">Próximos días · Asunción</h3></div>
+      <div id="fcDays" class="days"><div class="skeleton" style="width:100%"></div></div>
+
+      <div class="feed-head"><h2 class="section-title">Publicaciones de la DMH</h2><span class="src">meteorologia.gov.py</span></div>
+      <div id="dmhFeed"><div class="skeleton"></div><div class="skeleton"></div></div>
+
+      <div class="feed-head"><h2 class="section-title">Secretaría de Emergencia Nacional</h2><span class="src">sen.gov.py</span></div>
+      <div id="senFeed"><div class="skeleton"></div><div class="skeleton"></div></div>
+
+      <h2 class="section-title">Grúa PMT Asunción (días de lluvia)</h2>
+      <div class="links">
+        <a class="btn danger block" href="tel:%2A916"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>Llamar al *916</a>
+        <a class="btn block" href="https://wa.me/595981274883" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>WhatsApp (0981) 274-883<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
+      </div>
+
+      <h2 class="section-title">Fuentes oficiales y apps</h2>
+      <div class="links">
+        <a class="btn block" href="https://www.meteorologia.gov.py/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Meteorología e Hidrología (DMH)<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a class="btn block" href="https://www.sen.gov.py/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Secretaría de Emergencia Nacional<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a class="btn block" href="https://infonegocios.com.py/conosur/raudales-py-una-aplicacion-ciudadana-busca-mejorar-la-circulacion-y-la-prevencion-durante-los-dias-de-lluvia" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg>Raudales PY (nota de prensa)<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
+        <a class="btn block" href="https://www.waze.com/es-419/live-map/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Waze — mapa en vivo<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
+      </div>
+      <p class="privacy">Tu ubicación se usa sólo en este dispositivo: no se envía a ningún servidor. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
+    </div>
+  </div>
+</section>
+
+<dialog id="reportDialog" aria-labelledby="rdTitle">
+  <form method="dialog" id="reportForm">
+    <h2 id="rdTitle">Reportar raudal</h2>
+    <div class="where"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span id="rdWhere"></span></div>
+    <div class="seg">
+      <button type="button" class="btn" id="rdUseGps"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>Mi ubicación</button>
+      <button type="button" class="btn" id="rdPickMap"><svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>Tocar mapa</button>
+    </div>
+    <label class="lbl" for="rdNote">Nota (opcional)</label>
+    <div class="hint" id="rdNoteHint">Máximo 140 caracteres. Se guarda sólo en este dispositivo.</div>
+    <textarea id="rdNote" maxlength="140" aria-describedby="rdNoteHint" placeholder="Ej.: el agua cubre toda la calzada"></textarea>
+    <div class="dlg-actions">
+      <button type="submit" class="btn report" id="rdSave" value="save"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>Guardar reporte</button>
+      <button type="submit" class="btn quiet" value="cancel" formnovalidate>Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+/* =====================================================================
+   CONFIG
+   ===================================================================== */
+const CONFIG = {
+  DEFAULT_CENTER: [-25.34, -57.61],   // Lambaré / Asunción
+  DEFAULT_ZOOM: 12,
+  MIN_ZOOM: 6,
+  TZ: "America/Asuncion",
+  LOCALE: "es-PY",
+
+  // RainViewer (verificado el 19/12/2026 en https://www.rainviewer.com/api/weather-maps-api.html
+  // y https://www.rainviewer.com/api/transition-faq.html):
+  //  - Índice: https://api.rainviewer.com/public/weather-maps.json (sin API key, con CORS abierto).
+  //  - Tile:   {host}{path}/{size}/{z}/{x}/{y}/{color}/{smooth}_{snow}.png
+  //  - Desde el 01/01/2026: zoom máximo 7, sólo el esquema de color 2 ("Universal Blue"),
+  //    sin nowcast (pronóstico) ni satélite, y límite de 100 pedidos por IP por minuto.
+  //  - Uso libre sólo personal / educativo / comunitario; se pide atribución con enlace.
+  //  Por eso: maxNativeZoom 7 (Leaflet amplía los tiles de zoom 7), se animan sólo los
+  //  últimos RADAR_FRAMES fotogramas y el sondeo de lluvia reutiliza tiles en caché.
+  RADAR_INDEX_URL: "https://api.rainviewer.com/public/weather-maps.json",
+  RADAR_FRAMES: 8,                // últimos 8 fotogramas = ~80 min
+  RADAR_COLOR: 2,
+  RADAR_OPTIONS: "1_0",           // suavizado, sin colores de nieve (para mostrar)
+  RADAR_SAMPLE_OPTIONS: "0_0",    // sin suavizado (para medir píxeles sin halo)
+  RADAR_MAX_NATIVE_ZOOM: 7,
+  RADAR_OPACITY: 0.7,
+  RADAR_REFRESH_MS: 5 * 60 * 1000,
+  RADAR_ANIM_MS: 700,
+  FETCH_TIMEOUT_MS: 10000,
+
+  PROXIMITY_M: 500,               // aviso si estás a menos de 500 m
+  PROXIMITY_CHECK_MS: 30 * 1000,  // cada ~30 s
+  RAIN_NEAR_KM: 10,               // lluvia "cerca" = a menos de ~10 km
+  RAIN_HERE_KM: 2,                // lluvia "sobre mí" = a menos de ~2 km (resolución del radar a zoom 7 ≈ 1,1 km/píxel)
+
+  REPORT_TTL_MS: 3 * 60 * 60 * 1000,  // los reportes vencen a las 3 h
+  STORAGE_KEY: "raudalesAlertaPY.reports.v1",
+  DEVICE_KEY: "raudalesAlertaPY.deviceId",
+
+  // Alertas oficiales (ver sección ALERTAS OFICIALES más abajo)
+  OFFICIAL_REFRESH_MS: 15 * 60 * 1000,
+  OFFICIAL_ITEMS: 5,
+  OFFICIAL_HOT_HOURS: 24,         // marca como "nuevo" lo publicado en las últimas 24 h
+  OFFICIAL_HOT_WORDS: /aviso|alerta|especial|tormenta|evento|inundaci|crecida|incremento|emergencia|lluvias? intensas/i,
+};
+
+/* =====================================================================
+   DATOS — puntos críticos (EDITABLE)
+   ---------------------------------------------------------------------
+   Coordenadas geocodificadas UNA sola vez el 19/12/2026 con datos de
+   OpenStreetMap: Nominatim para ubicar ciudades y calles sueltas, y la API
+   Overpass (misma base de OSM) para hallar el nodo exacto donde se cruzan
+   las dos calles, porque Nominatim no resuelve cruces "calle X y calle Y".
+   Ninguna coordenada está inventada; quedan fijas en este arreglo.
+
+   approx:false → nodo compartido por ambas calles en OSM, o cruce de la
+                  avenida con el cauce del arroyo a < 20 m.
+   approx:true  → APROXIMADA, VERIFICAR. Motivo en cada caso:
+     - asu1 Mcal. López y Rep. Argentina: en OSM no comparten nodo (el cruce
+       está resuelto con ramales); punto medio de la menor distancia (236 m).
+     - asu2/asu3: el cruce hallado (-25.3172, -57.6075) es el mismo para
+       Juan Ponce de León y Bartolomé de las Casas (son la misma calle a cada
+       lado de la Av. Dr. Fernando de la Mora). Queda a ~900 m del arroyo
+       Leandro Sosa y NO en Sajonia como dice la consigna: verificar zona.
+     - asu4 túnel del superviaducto: se usó el cruce de las colectoras
+       de Madame Lynch con Aviadores del Chaco; el túnel está debajo.
+     - asu5 Pastora Céspedes (zona Terminal): punto de la calle Pastora
+       Céspedes más cercano a Rep. Argentina / Fdo. de la Mora (292 m).
+     - asu8 Gral. Santos y San Antonio: OSM tiene "San Antonio" y
+       "San Antonio María Claret"; el nodo puede corresponder a cualquiera.
+     - slo2 PY02 frente al shopping: posición del San Lorenzo Shopping
+       según Nominatim, no de la calzada.
+     - fdm1 Del Carmen y Mateo Estigarribia: en OSM no se cruzan; punto
+       medio de la menor distancia entre ambas calles (508 m). Verificar.
+   ===================================================================== */
+const CRITICAL_POINTS = [
+  { id: "lam1", name: "Av. Augusto Roa Bastos y arroyo Lambaré", zone: "Lambaré", lat: -25.34028, lng: -57.60524, approx: false, source: "Prensa / PMT" },
+  { id: "lam2", name: "Av. República Argentina y Amador de Montoya", zone: "Lambaré", lat: -25.32887, lng: -57.59986, approx: false, source: "Prensa / PMT" },
+  { id: "lam3", name: "Av. Bruno Guggiari y San Rafael", zone: "Lambaré", lat: -25.32422, lng: -57.61650, approx: false, source: "Prensa / PMT" },
+  { id: "asu1", name: "Mariscal López y República Argentina", zone: "Asunción", lat: -25.29584, lng: -57.57603, approx: true, source: "Prensa / PMT" },
+  { id: "asu2", name: "Fernando de la Mora y Juan Ponce de León (arroyo Leandro Sosa)", zone: "Asunción", lat: -25.31717, lng: -57.60755, approx: true, source: "Prensa / PMT" },
+  { id: "asu3", name: "Bartolomé de las Casas y Fernando de la Mora", zone: "Asunción", lat: -25.31710, lng: -57.60770, approx: true, source: "Prensa / PMT" },
+  { id: "asu4", name: "Túnel del superviaducto (Madame Lynch y Aviadores del Chaco)", zone: "Asunción", lat: -25.29247, lng: -57.55023, approx: true, source: "Prensa / PMT" },
+  { id: "asu5", name: "Pastora Céspedes (zona Terminal de Ómnibus)", zone: "Asunción", lat: -25.30988, lng: -57.58423, approx: true, source: "Prensa / PMT" },
+  { id: "asu6", name: "Av. Artigas y Mburicaó", zone: "Asunción", lat: -25.26239, lng: -57.59214, approx: false, source: "Prensa / PMT" },
+  { id: "asu7", name: "Av. Perú y Artigas", zone: "Asunción", lat: -25.27990, lng: -57.61580, approx: false, source: "Prensa / PMT" },
+  { id: "asu8", name: "Gral. Santos y San Antonio", zone: "Asunción", lat: -25.27815, lng: -57.60969, approx: true, source: "Prensa / PMT" },
+  { id: "slo1", name: "Pastora Céspedes y Mariscal Estigarribia", zone: "San Lorenzo", lat: -25.33423, lng: -57.53582, approx: false, source: "Prensa / PMT" },
+  { id: "slo2", name: "Ruta PY02 frente al shopping", zone: "San Lorenzo", lat: -25.34253, lng: -57.48837, approx: true, source: "Prensa / PMT" },
+  { id: "fdm1", name: "Av. Del Carmen y Mateo Estigarribia", zone: "Fernando de la Mora", lat: -25.30949, lng: -57.53243, approx: true, source: "Prensa / PMT" },
+];
+
+/* =====================================================================
+   UTILIDADES
+   ===================================================================== */
+const $ = (sel) => document.querySelector(sel);
+const hasLeaflet = typeof window.L !== "undefined";
+
+const timeFmt = new Intl.DateTimeFormat(CONFIG.LOCALE, { timeZone: CONFIG.TZ, hour: "2-digit", minute: "2-digit", hour12: false });
+const dateFmt = new Intl.DateTimeFormat(CONFIG.LOCALE, { timeZone: CONFIG.TZ, day: "2-digit", month: "2-digit", year: "numeric" });
+const fmtTime = (ms) => timeFmt.format(new Date(ms));
+const fmtDate = (ms) => dateFmt.format(new Date(ms));
+
+function ago(ms) {
+  const min = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (min < 1) return "recién";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  if (h < 24) return m ? `hace ${h} h ${m} min` : `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "ayer" : `hace ${d} días`;
+}
+
+/** Distancia Haversine en metros. */
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
+
+async function fetchJson(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
+  try {
+    // credentials:"omit" → nunca se mandan cookies; referrerPolicy → no se envía la URL de esta página.
+    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+
+/** Crea un <svg><use> con un ícono del sprite. */
+function icon(name, cls = "") {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", ("icon " + cls).trim());
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(ns, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+function el(tag, props = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) e.append(c);
+  return e;
+}
+
+let toastTimer = null;
+function toast(msg, ms = 3500) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+/* =====================================================================
+   MAPA (base)
+   ===================================================================== */
+let map = null;
+const layers = { critical: null, reports: null, user: null };
+const MK_ICON = {
+  crit: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>',
+  rep: '<svg viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></svg>',
+};
+
+function initMap() {
+  if (!hasLeaflet) { $("#mapFallback").classList.add("show"); return; }
+  map = L.map("map", { zoomControl: false, minZoom: CONFIG.MIN_ZOOM, attributionControl: true })
+    .setView(CONFIG.DEFAULT_CENTER, CONFIG.DEFAULT_ZOOM);
+  L.control.zoom({ position: "bottomleft", zoomInTitle: "Acercar", zoomOutTitle: "Alejar" }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, className: "basemap",
+    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  }).addTo(map);
+  // Pane propio para el radar: por encima del mapa base y fuera del filtro de modo oscuro.
+  map.createPane("radar");
+  map.getPane("radar").style.zIndex = 350;
+  map.getPane("radar").style.pointerEvents = "none";
+  layers.critical = L.layerGroup().addTo(map);
+  layers.reports = L.layerGroup().addTo(map);
+  layers.user = L.layerGroup().addTo(map);
+  map.on("click", (e) => Reports.onMapClick(e.latlng));
+}
+
+function markerIcon(kind) {
+  const size = kind === "crit" ? 30 : 28;
+  return L.divIcon({ className: "", html: `<div class="mk ${kind}">${MK_ICON[kind]}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
+}
+
+function pointMeta(p) { return `${p.zone}${p.approx ? " · ubicación aproximada" : ""}`; }
+
+function renderCriticalPoints() {
+  // Lista (funciona aunque el mapa no cargue)
+  const ul = $("#pointsList");
+  ul.replaceChildren();
+  for (const p of CRITICAL_POINTS) {
+    const meta = el("span", { class: "muted", text: pointMeta(p) });
+    meta.dataset.distFor = p.id;
+    ul.append(el("li", {},
+      el("span", { class: "li-icon crit" }, icon("alert")),
+      el("div", { class: "li-main" }, el("strong", { text: p.name }), meta),
+      el("button", { type: "button", class: "btn quiet", "aria-label": "Ver " + p.name + " en el mapa", onclick: () => focusPoint(p) }, "Ver")
+    ));
+  }
+  if (!map) return;
+  layers.critical.clearLayers();
+  for (const p of CRITICAL_POINTS) {
+    const m = L.marker([p.lat, p.lng], { icon: markerIcon("crit"), title: p.name, alt: "Punto crítico: " + p.name, keyboard: true });
+    m.bindPopup(() => el("div", {},
+      el("strong", { text: p.name }),
+      el("div", { text: p.zone }),
+      el("div", { class: "muted", text: "Fuente: " + p.source + (p.approx ? " · ubicación aproximada" : "") })
+    ));
+    p._marker = m;
+    layers.critical.addLayer(m);
+  }
+}
+
+function focusPoint(p) {
+  if (!map) { toast("El mapa no está disponible."); return; }
+  map.setView([p.lat, p.lng], 16);
+  if (p._marker) p._marker.openPopup();
+}
+
+/* =====================================================================
+   RADAR (RainViewer)
+   ===================================================================== */
+const Radar = {
+  host: null,
+  frames: [],            // [{time, path}]
+  layerCache: new Map(), // path -> L.TileLayer
+  index: 0,
+  playing: false,
+  timer: null,
+  visible: true,
+  ok: false,
+
+  tileUrl(path, z, x, y, opts) {
+    return `${this.host}${path}/256/${z}/${x}/${y}/${CONFIG.RADAR_COLOR}/${opts}.png`;
+  },
+
+  setChip(state, text) {
+    $("#radarChip").className = "status-chip " + state;
+    $("#radarStamp").textContent = text;
+  },
+
+  async refresh() {
+    try {
+      const data = await fetchJson(CONFIG.RADAR_INDEX_URL);
+      const past = (data && data.radar && data.radar.past) || [];
+      if (!data.host || !past.length) throw new Error("sin fotogramas");
+      this.host = data.host;
+      const newFrames = past.slice(-CONFIG.RADAR_FRAMES);
+      // Quitar del mapa las capas de fotogramas que ya no están
+      const keep = new Set(newFrames.map((f) => f.path));
+      for (const [path, layer] of this.layerCache) {
+        if (!keep.has(path)) { if (map) map.removeLayer(layer); this.layerCache.delete(path); }
+      }
+      const wasAtEnd = this.index >= this.frames.length - 1;
+      this.frames = newFrames;
+      if (wasAtEnd || this.index >= this.frames.length) this.index = this.frames.length - 1;
+      this.ok = true;
+      $("#radarNotice").hidden = true;
+      $("#frameSlider").max = String(this.frames.length - 1);
+      $("#playBtn").disabled = false; $("#frameSlider").disabled = false;
+      const last = this.frames[this.frames.length - 1].time * 1000;
+      this.setChip("", "Radar " + fmtTime(last));
+      $("#radarChip").title = "Última actualización del radar: " + fmtTime(last);
+      $("#radarChip").setAttribute("aria-label", "Última actualización del radar: " + fmtTime(last));
+      this.show(this.index);
+      RainProbe.invalidate();
+      Proximity.check();
+    } catch (err) {
+      this.ok = false;
+      console.warn("Radar no disponible:", err);
+      $("#radarNoticeText").textContent = navigator.onLine
+        ? "El radar de lluvia no está disponible en este momento. Se reintenta en 5 minutos; el resto de la app sigue funcionando."
+        : "Sin conexión: no se puede cargar el radar. El resto de la app sigue funcionando.";
+      $("#radarNotice").hidden = false;
+      if (!this.frames.length) {
+        $("#playBtn").disabled = true; $("#frameSlider").disabled = true;
+        this.setChip("err", "Radar no disponible");
+      }
+    }
+  },
+
+  layerFor(frame) {
+    let layer = this.layerCache.get(frame.path);
+    if (!layer && map) {
+      layer = L.tileLayer(`${this.host}${frame.path}/256/{z}/{x}/{y}/${CONFIG.RADAR_COLOR}/${CONFIG.RADAR_OPTIONS}.png`, {
+        pane: "radar", tileSize: 256, opacity: 0, maxNativeZoom: CONFIG.RADAR_MAX_NATIVE_ZOOM, maxZoom: 19,
+        crossOrigin: true,
+        attribution: 'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>',
+      });
+      layer.on("tileerror", () => {}); // un tile caído no debe romper nada
+      this.layerCache.set(frame.path, layer);
+    }
+    return layer;
+  },
+
+  show(i) {
+    if (!this.frames.length) return;
+    this.index = Math.max(0, Math.min(i, this.frames.length - 1));
+    const frame = this.frames[this.index];
+    $("#frameSlider").value = String(this.index);
+    const isLast = this.index === this.frames.length - 1;
+    $("#frameLabel").textContent = fmtTime(frame.time * 1000);
+    $("#frameHint").textContent = isLast ? "Último disponible" : `${this.frames.length - 1 - this.index} × 10 min antes`;
+    $("#frameSlider").setAttribute("aria-valuetext", fmtTime(frame.time * 1000));
+    if (!map) return;
+    // Precarga el siguiente fotograma (opacidad 0) para que la animación no parpadee.
+    const next = this.frames[(this.index + 1) % this.frames.length];
+    for (const f of [frame, next]) {
+      const l = this.layerFor(f);
+      if (l && !map.hasLayer(l)) l.addTo(map);
+    }
+    for (const [path, layer] of this.layerCache) {
+      layer.setOpacity(this.visible && path === frame.path ? CONFIG.RADAR_OPACITY : 0);
+    }
+  },
+
+  togglePlay() {
+    this.playing = !this.playing;
+    $("#playIcon").setAttribute("href", this.playing ? "#i-pause" : "#i-play");
+    $("#playBtn").setAttribute("aria-label", this.playing ? "Pausar animación del radar" : "Reproducir animación del radar");
+    clearInterval(this.timer);
+    if (this.playing) this.timer = setInterval(() => this.show((this.index + 1) % this.frames.length), CONFIG.RADAR_ANIM_MS);
+  },
+
+  setVisible(v) {
+    this.visible = v;
+    $("#radarFab").setAttribute("aria-pressed", String(v));
+    this.show(this.index);
+    toast(v ? "Radar visible" : "Radar oculto", 1500);
+  },
+
+  latestFrame() { return this.frames[this.frames.length - 1] || null; },
+};
+
+/* ---------------------------------------------------------------------
+   Estimación de lluvia sobre una posición a partir de los tiles del radar
+   ---------------------------------------------------------------------
+   Cómo se estima:
+   1. Se toma el ÚLTIMO fotograma del radar, a zoom 7 (el máximo que da
+      RainViewer), sin suavizado (opción 0_0) para no contar el halo del blur.
+   2. Se convierte lat/lng a coordenadas de píxel globales Web Mercator
+      (256 · 2^7 px de ancho). A zoom 7 un píxel mide ≈ 156543 · cos(lat) / 128
+      ≈ 1,1 km en Asunción, así que un radio de 10 km son ~9 píxeles.
+   3. Se descargan (con CORS, RainViewer manda Access-Control-Allow-Origin: *)
+      los 1–4 tiles que cubren el círculo, se dibujan en un <canvas> y se leen
+      los píxeles con getImageData.
+   4. En los tiles de RainViewer un píxel transparente = sin eco de lluvia;
+      un píxel con alfa > 0 = hay precipitación detectada. Contamos píxeles con
+      alfa ≥ 64 dentro de 2 km ("lluvia sobre vos") y dentro de 10 km
+      ("lluvia cerca"). Se exige un mínimo de 2 píxeles para ignorar ruido.
+   Limitaciones: no distingue intensidad (el esquema "Universal Blue" no está
+   documentado píxel a píxel), el radar tiene 10–20 min de demora, y si la zona
+   queda fuera de cobertura del radar el resultado es "sin lluvia detectada",
+   no "no llueve". Por eso la app nunca dice "no llueve".
+   Costo: 1–4 pedidos por cada fotograma nuevo (cada 5–10 min), en caché.
+   --------------------------------------------------------------------- */
+const RainProbe = {
+  z: 7,
+  cache: new Map(),   // url -> Promise<ImageData|null>
+  last: null,
+
+  invalidate() { this.cache.clear(); this.last = null; },
+
+  loadTile(url) {
+    if (this.cache.has(url)) return this.cache.get(url);
+    const p = new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const t = setTimeout(() => resolve(null), CONFIG.FETCH_TIMEOUT_MS);
+      img.onload = () => {
+        clearTimeout(t);
+        try {
+          const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          resolve(ctx.getImageData(0, 0, 256, 256));
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = () => { clearTimeout(t); resolve(null); };
+      img.src = url;
+    });
+    this.cache.set(url, p);
+    return p;
+  },
+
+  async sample(lat, lng) {
+    const frame = Radar.latestFrame();
+    if (!frame || !Radar.host) return null;
+    const n = 256 * 2 ** this.z;
+    const px = ((lng + 180) / 360) * n;
+    const sin = Math.sin((lat * Math.PI) / 180);
+    const py = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * n;
+    const mPerPx = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** this.z;
+    const rNear = (CONFIG.RAIN_NEAR_KM * 1000) / mPerPx;
+    const rHere = (CONFIG.RAIN_HERE_KM * 1000) / mPerPx;
+    const x0 = Math.floor(px - rNear), x1 = Math.ceil(px + rNear);
+    const y0 = Math.floor(py - rNear), y1 = Math.ceil(py + rNear);
+    const tiles = new Map();
+    for (let tx = Math.floor(x0 / 256); tx <= Math.floor(x1 / 256); tx++)
+      for (let ty = Math.floor(y0 / 256); ty <= Math.floor(y1 / 256); ty++)
+        tiles.set(`${tx},${ty}`, this.loadTile(Radar.tileUrl(frame.path, this.z, tx, ty, CONFIG.RADAR_SAMPLE_OPTIONS)));
+    const data = new Map();
+    let loaded = 0;
+    for (const [k, p] of tiles) { const d = await p; data.set(k, d); if (d) loaded++; }
+    if (!loaded) return null;
+    let here = 0, near = 0;
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        const d = Math.hypot(x + 0.5 - px, y + 0.5 - py);
+        if (d > rNear) continue;
+        const tx = Math.floor(x / 256), ty = Math.floor(y / 256);
+        const img = data.get(`${tx},${ty}`);
+        if (!img) continue;
+        const ix = x - tx * 256, iy = y - ty * 256;
+        const alpha = img.data[(iy * 256 + ix) * 4 + 3];
+        if (alpha >= 64) { near++; if (d <= rHere) here++; }
+      }
+    }
+    // Máscara de cobertura de RainViewer: /v2/coverage/0/256/{z}/{x}/{y}/0/0_0.png.
+    // Probado el 19/12/2026: el píxel es transparente donde HAY cobertura (Asunción,
+    // São Paulo) y opaco donde no (alta mar). Es una inferencia, no está documentado.
+    let covered = null;
+    const ctx = Math.floor(px / 256), cty = Math.floor(py / 256);
+    const cov = await this.loadTile(`${Radar.host}/v2/coverage/0/256/${this.z}/${ctx}/${cty}/0/0_0.png`);
+    if (cov) covered = cov.data[((Math.floor(py) - cty * 256) * 256 + (Math.floor(px) - ctx * 256)) * 4 + 3] === 0;
+    this.last = { here: here >= 2, near: near >= 2, covered, frameTime: frame.time * 1000 };
+    return this.last;
+  },
+};
+
+/* =====================================================================
+   GEO — ubicación del usuario (sólo en el dispositivo)
+   ===================================================================== */
+const Geo = {
+  watchId: null,
+  pos: null,          // {lat, lng, acc, at}
+  marker: null,
+  circle: null,
+  centeredOnce: false,
+
+  setButton(state) {
+    const b = $("#locateBtn");
+    b.setAttribute("aria-pressed", String(state !== "off"));
+    b.classList.toggle("tracking", state === "searching");
+    b.setAttribute("aria-label", state === "off" ? "Mi ubicación" : state === "searching" ? "Buscando tu ubicación" : "Siguiendo tu ubicación (tocá para dejar de seguir)");
+  },
+
+  toggle() {
+    if (this.watchId !== null) { this.stop(); return; }
+    if (!("geolocation" in navigator)) { toast("Tu dispositivo no tiene geolocalización."); return; }
+    if (!window.isSecureContext) { toast("La ubicación requiere https o localhost."); return; }
+    this.setButton("searching");
+    this.centeredOnce = false;
+    this.watchId = navigator.geolocation.watchPosition(
+      (p) => this.onPos(p),
+      (e) => this.onErr(e),
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
+    );
+  },
+
+  stop() {
+    if (this.watchId !== null) navigator.geolocation.clearWatch(this.watchId);
+    this.watchId = null; this.pos = null;
+    if (layers.user) layers.user.clearLayers();
+    this.marker = this.circle = null;
+    this.setButton("off");
+    $("#rainStatus").textContent = "Activá «Mi ubicación» para ver si hay lluvia en el radar cerca tuyo.";
+    Proximity.render(null);
+    renderDistances();
+  },
+
+  onPos(p) {
+    const first = !this.pos;
+    this.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
+    this.setButton("on");
+    if (map) {
+      const ll = [this.pos.lat, this.pos.lng];
+      if (!this.marker) {
+        this.circle = L.circle(ll, { radius: this.pos.acc, color: "#2563eb", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(layers.user);
+        this.marker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), alt: "Tu ubicación", keyboard: false })
+          .addTo(layers.user)
+          .bindPopup(() => "Tu ubicación (precisión ± " + Math.round(this.pos.acc) + " m)");
+      } else {
+        this.marker.setLatLng(ll); this.circle.setLatLng(ll); this.circle.setRadius(this.pos.acc);
+      }
+      if (!this.centeredOnce) { map.setView(ll, Math.max(map.getZoom(), 15)); this.centeredOnce = true; }
+    }
+    renderDistances();
+    if (first) Proximity.check();
+  },
+
+  onErr(e) {
+    const msgs = {
+      1: "Permiso de ubicación denegado. Podés reportar tocando el mapa.",
+      2: "No se pudo obtener tu ubicación (sin señal de GPS).",
+      3: "La ubicación tardó demasiado. Reintentá al aire libre.",
+    };
+    toast(msgs[e.code] || "Error de ubicación.");
+    if (e.code === 1 || !this.pos) this.stop();
+  },
+};
+
+/* =====================================================================
+   AVISO DE PROXIMIDAD
+   ===================================================================== */
+const Proximity = {
+  dismissedKey: null,
+  current: null,
+
+  async check() {
+    const pos = Geo.pos;
+    if (!pos) { this.render(null); return; }
+    // Punto crítico o reporte activo más cercano
+    let nearest = null;
+    const candidates = CRITICAL_POINTS.map((p) => ({ name: p.name, lat: p.lat, lng: p.lng }))
+      .concat(Reports.store.getReports().map((r) => ({ name: "un raudal reportado " + ago(r.createdAt), lat: r.lat, lng: r.lng })));
+    for (const c of candidates) {
+      const d = haversine(pos.lat, pos.lng, c.lat, c.lng);
+      if (!nearest || d < nearest.d) nearest = { ...c, d };
+    }
+    let rain = null;
+    try { rain = await RainProbe.sample(pos.lat, pos.lng); } catch (e) { rain = null; }
+    const rs = $("#rainStatus"), rt = $("#rainTitle");
+    if (!Radar.ok && !rain) { rt.textContent = "Sin datos de radar"; rs.textContent = "No hay datos de radar para estimar lluvia en tu zona."; }
+    else if (!rain) { rt.textContent = "Sin datos de radar"; rs.textContent = "No se pudieron leer los datos del radar para tu zona."; }
+    else if (rain.here) { rt.textContent = "Llueve sobre tu zona"; rs.textContent = `Según el radar de las ${fmtTime(rain.frameTime)}.`; }
+    else if (rain.near) { rt.textContent = `Lluvia a menos de ${CONFIG.RAIN_NEAR_KM} km`; rs.textContent = `Según el radar de las ${fmtTime(rain.frameTime)}.`; }
+    else if (rain.covered === false) { rt.textContent = "Fuera de cobertura"; rs.textContent = "Tu zona parece estar fuera de la cobertura del radar; no se puede saber si llueve."; }
+    else { rt.textContent = "Sin lluvia detectada cerca"; rs.textContent = `Radar de las ${fmtTime(rain.frameTime)}, radio de ${CONFIG.RAIN_NEAR_KM} km. Igual puede estar lloviendo: el radar llega con demora.`; }
+
+    const close = nearest && nearest.d <= CONFIG.PROXIMITY_M ? nearest : null;
+    const raining = rain && (rain.here || rain.near);
+    if (close && raining) {
+      this.render({ level: "red", label: "Riesgo alto", key: "red:" + close.name, text: `Estás cerca de ${close.name} (${fmtDist(close.d)}) y hay lluvia en el radar${rain.here ? " sobre tu zona" : ` a menos de ${CONFIG.RAIN_NEAR_KM} km`}. Evitá esta zona.` });
+    } else if (close) {
+      this.render({ level: "yellow", label: "Precaución", key: "yellow:" + close.name, text: `Estás cerca de ${close.name}. Si llueve, evitá esta zona.` });
+    } else if (rain && rain.here) {
+      this.render({ level: "info", label: "Lluvia", key: "info:rain", text: "Hay lluvia en el radar sobre tu zona. Atento a calles anegadas." });
+    } else {
+      this.render(null);
+    }
+  },
+
+  render(a) {
+    const bar = $("#alertBar");
+    if (!a || a.key === this.dismissedKey) { bar.className = ""; this.current = a ? this.current : null; return; }
+    const same = this.current && this.current.key === a.key && bar.classList.contains("show");
+    this.current = a;
+    if (!same) bar.className = "show lvl-" + a.level;
+    $("#alertLevel").textContent = a.label;
+    $("#alertMsg").textContent = a.text;
+  },
+};
+
+/* =====================================================================
+   REPORTES — acceso a datos aislado
+   ---------------------------------------------------------------------
+   La UI SÓLO usa ReportStore.getReports / addReport / removeReport.
+   Hoy guardan en localStorage (sólo este dispositivo).
+
+   Para pasar a un backend compartido (Supabase o Firebase):
+   1. Reemplazar las tres funciones por llamadas al backend y hacerlas
+      async (la UI ya llama a addReport/removeReport con await, y
+      getReports se puede cachear en memoria tras un fetch inicial).
+      - Supabase: tabla reports(id uuid, lat float8, lng float8,
+        created_at timestamptz default now(), note text, device_id text);
+        RLS: insert para anon, select donde created_at > now() - 3h,
+        delete sólo si device_id coincide (o mejor, auth anónima de Supabase
+        y policy auth.uid() = owner). getReports → select; addReport → insert;
+        removeReport → delete. Para tiempo real: supabase.channel().on('postgres_changes')
+        y llamar a Reports.render() al recibir cambios.
+      - Firebase: colección "reports" en Firestore, reglas equivalentes,
+        onSnapshot() para tiempo real.
+   2. El vencimiento a 3 h debe aplicarse en el servidor (filtro en la
+      consulta + limpieza programada), no sólo en el cliente.
+   3. Moderación y abuso: con reportes compartidos hace falta límite por
+      dispositivo, y el aviso de privacidad debe cambiar (la posición del
+      reporte, no la del usuario, saldría del dispositivo).
+   4. La clave pública (anon key) de Supabase/Firebase es pública por diseño;
+      la seguridad la dan las reglas RLS / Security Rules.
+   ===================================================================== */
+const ReportStore = (() => {
+  function deviceId() {
+    let id = null;
+    try { id = localStorage.getItem(CONFIG.DEVICE_KEY); } catch (e) { /* modo privado */ }
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+      try { localStorage.setItem(CONFIG.DEVICE_KEY, id); } catch (e) {}
+    }
+    return id;
+  }
+  const me = deviceId();
+  let memory = []; // respaldo si localStorage no está disponible
+
+  function readAll() {
+    try {
+      const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return memory; }
+  }
+  function writeAll(arr) {
+    memory = arr;
+    try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  const valid = (r) => r && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(r.createdAt) && typeof r.id === "string";
+
+  return {
+    /** Reportes vigentes (menos de 3 h), más nuevos primero. Cada uno trae `own`. */
+    getReports() {
+      const now = Date.now();
+      const all = readAll().filter(valid);
+      const alive = all.filter((r) => now - r.createdAt < CONFIG.REPORT_TTL_MS);
+      if (alive.length !== all.length) writeAll(alive); // limpieza de vencidos
+      return alive.sort((a, b) => b.createdAt - a.createdAt).map((r) => ({ ...r, own: r.deviceId === me }));
+    },
+    /** Agrega un reporte. Devuelve el reporte creado. */
+    async addReport({ lat, lng, note }) {
+      const r = {
+        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+        lat: +lat, lng: +lng, createdAt: Date.now(),
+        note: String(note || "").trim().slice(0, 140), deviceId: me,
+      };
+      if (!valid(r)) throw new Error("Reporte inválido");
+      writeAll([...readAll().filter(valid), r]);
+      return { ...r, own: true };
+    },
+    /** Quita un reporte propio. */
+    async removeReport(id) {
+      const all = readAll().filter(valid);
+      const target = all.find((r) => r.id === id);
+      if (!target || target.deviceId !== me) throw new Error("Sólo podés quitar tus propios reportes");
+      writeAll(all.filter((r) => r.id !== id));
+    },
+  };
+})();
+
+const Reports = {
+  store: ReportStore,
+  pending: null,     // {lat, lng, from}
+  picking: false,
+
+  openDialog(point) {
+    if (point) this.pending = point;
+    else if (Geo.pos) this.pending = { lat: Geo.pos.lat, lng: Geo.pos.lng, from: "gps" };
+    else this.pending = null;
+    this.updateWhere();
+    const dlg = $("#reportDialog");
+    $("#rdPickMap").disabled = !map;
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); }
+    else dlg.setAttribute("open", "");
+  },
+
+  updateWhere() {
+    const w = $("#rdWhere");
+    if (!this.pending) {
+      w.textContent = Geo.pos || Geo.watchId !== null
+        ? "Esperando tu ubicación… o elegí «Tocar mapa»."
+        : "Elegí dónde está el raudal: tu ubicación o un punto del mapa.";
+      $("#rdSave").disabled = true;
+    } else {
+      w.textContent = (this.pending.from === "gps" ? "En tu ubicación actual" : "En el punto que tocaste") +
+        ` · ${this.pending.lat.toFixed(5)}, ${this.pending.lng.toFixed(5)}`;
+      $("#rdSave").disabled = false;
+    }
+  },
+
+  startPick() {
+    if (!map) { toast("El mapa no está disponible."); return; }
+    this.picking = true;
+    $("#reportDialog").close();
+    $("#pickHint").classList.add("show");
+    $("#map").style.cursor = "crosshair";
+  },
+  stopPick() {
+    this.picking = false;
+    $("#pickHint").classList.remove("show");
+    $("#map").style.cursor = "";
+  },
+  onMapClick(latlng) {
+    if (!this.picking) return;
+    this.stopPick();
+    this.openDialog({ lat: latlng.lat, lng: latlng.lng, from: "map" });
+  },
+
+  async save() {
+    if (!this.pending) return;
+    try {
+      await this.store.addReport({ ...this.pending, note: $("#rdNote").value });
+      $("#rdNote").value = "";
+      this.pending = null;
+      toast("Reporte guardado en este dispositivo. Vence en 3 horas.");
+      this.render();
+      Proximity.check();
+    } catch (e) { toast("No se pudo guardar el reporte."); }
+  },
+
+  async remove(id) {
+    try {
+      await this.store.removeReport(id);
+      toast("Reporte quitado.");
+      if (map) map.closePopup();
+      this.render();
+      Proximity.check();
+    } catch (e) { toast(e.message || "No se pudo quitar el reporte."); }
+  },
+
+  removeButton(r) {
+    return el("button", { type: "button", class: "btn", onclick: () => this.remove(r.id) }, icon("check", "icon-sm"), "Ya no hay raudal");
+  },
+
+  render() {
+    const list = this.store.getReports();
+    const ul = $("#reportsList");
+    ul.replaceChildren();
+    $("#reportsEmpty").hidden = list.length > 0;
+    const badge = $("#reportsBadge");
+    badge.hidden = list.length === 0;
+    badge.textContent = String(list.length);
+    for (const r of list) {
+      const ver = el("button", { type: "button", class: "btn quiet", "aria-label": "Ver reporte en el mapa",
+        onclick: () => { if (map) { map.setView([r.lat, r.lng], 16); if (r._m) r._m.openPopup(); } } }, "Ver");
+      const li = el("li", {},
+        el("span", { class: "li-icon rep" }, icon("flag")),
+        el("div", { class: "li-main" },
+          el("strong", { text: "Raudal " + ago(r.createdAt) + (r.own ? " · tuyo" : "") }),
+          el("span", { class: "muted", text: (r.note ? r.note + " · " : "") + "a las " + fmtTime(r.createdAt) })),
+        r.own ? el("div", { class: "li-actions" }, ver, this.removeButton(r)) : ver);
+      ul.append(li);
+    }
+    if (!map) return;
+    layers.reports.clearLayers();
+    for (const r of list) {
+      const m = L.marker([r.lat, r.lng], { icon: markerIcon("rep"), title: "Raudal reportado", alt: "Raudal reportado" });
+      m.bindPopup(() => el("div", {},
+        el("strong", { text: "Raudal reportado " + ago(r.createdAt) }),
+        r.note ? el("div", { text: r.note }) : null,
+        el("div", { class: "muted", text: "A las " + fmtTime(r.createdAt) + " · vence a las " + fmtTime(r.createdAt + CONFIG.REPORT_TTL_MS) }),
+        r.own ? this.removeButton(r) : null
+      ));
+      r._m = m;
+      layers.reports.addLayer(m);
+    }
+  },
+};
+
+/* =====================================================================
+   ALERTAS OFICIALES (DMH y SEN)
+   ---------------------------------------------------------------------
+   Probado el 19/12/2026:
+   - meteorologia.gov.py y sen.gov.py son WordPress y su API REST
+     (/wp-json/...) responde con Access-Control-Allow-Origin, así que se
+     pueden leer directo desde el navegador, sin servidor intermedio.
+   - DMH:
+       /wp-json/wp/v2/today_weather       → "Pronóstico General" (tarde/noche/madrugada)
+       /wp-json/wp/v2/asuncion_forecast   → pronóstico extendido de Asunción (5 días)
+       /wp-json/wp/v2/publish             → boletines, informes y comunicados (con PDF en acf.file)
+   - SEN:
+       /wp-json/wp/v2/posts               → publicaciones (informes diarios de lluvias y ríos, etc.)
+   - NO legible: el "Aviso Meteorológico" de https://www.meteorologia.gov.py/avisos/
+     es HTML generado por el servidor, no está en la API y la página no
+     permite CORS. Leerlo exigiría scraping con un proxy → queda como botón.
+   - Nada de esto es una API pública documentada: si cambian su sitio,
+     esta sección muestra "no disponible" y el resto de la app sigue.
+   Privacidad: sólo se piden datos públicos; no se envía la ubicación,
+   ni cookies (credentials: "omit"), ni la dirección de esta página.
+   ===================================================================== */
+const Official = {
+  DMH: "https://www.meteorologia.gov.py/wp-json/wp/v2/",
+  SEN: "https://sen.gov.py/wp-json/wp/v2/",
+  hot: { dmh: 0, sen: 0 },
+
+  /** Decodifica entidades HTML sin ejecutar nada (DOMParser no corre scripts). */
+  text(html) {
+    const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+    return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+  },
+  /** Sólo enlaces https a los dominios oficiales esperados. */
+  safeUrl(u, hosts) {
+    try {
+      const url = new URL(String(u).replace(/^http:/, "https:"));
+      return url.protocol === "https:" && hosts.some((h) => url.hostname === h || url.hostname.endsWith("." + h)) ? url.href : null;
+    } catch (e) { return null; }
+  },
+  /** Fecha de WordPress (date_gmt sin zona) → ms. */
+  wpTime(item) { const s = item.date_gmt || item.date; return s ? Date.parse(item.date_gmt ? s + "Z" : s) : NaN; },
+  weatherIcon(img, txt) {
+    const s = (String(img || "") + " " + String(txt || "")).toLowerCase();
+    if (/lluvia|chaparr|tormenta|llovizna/.test(s)) return "rain";
+    if (/sol|despejad|soleado/.test(s) && !/nublad/.test(s)) return "sun";
+    return "cloud";
+  },
+  isRainy(txt) { return /lluvia|chaparr|tormenta|llovizna/i.test(String(txt || "")); },
+
+  failBox(target, msg, link) {
+    target.replaceChildren(el("p", { class: "muted" }, msg + " ", link ? el("a", { href: link, target: "_blank", rel: "noopener", text: "Abrir el sitio oficial" }) : null));
+  },
+
+  async loadForecast() {
+    const box = $("#fcToday"), days = $("#fcDays");
+    try {
+      const [today] = await fetchJson(this.DMH + "today_weather?per_page=1&_fields=date,date_gmt,modified,acf");
+      const a = (today && today.acf) || {};
+      const cells = [];
+      for (const k of ["primera", "segunda", "tercera"]) {
+        const when = this.text(a[`${k}_hora`]);
+        if (!when) continue;
+        const txt = this.text(a[`texto_${k}_hora`]);
+        const temp = this.text(a[`temp_${k}_hora`]);
+        cells.push(el("div", { class: "fc" + (this.isRainy(txt) ? " rain" : "") },
+          el("span", { class: "when", text: when }),
+          el("span", { class: "row" }, icon(this.weatherIcon(a[`imagen_para_${k}_hora`], txt)), el("span", { class: "temp", text: temp ? temp + " °C" : "" })),
+          el("span", { class: "txt", text: txt })));
+      }
+      if (!cells.length) throw new Error("vacío");
+      box.replaceChildren(...cells);
+      $("#fcStamp").textContent = (a.fecha ? this.text(a.fecha) + " · " : "") + "emitido " + fmtTime(this.wpTime(today));
+    } catch (e) {
+      console.warn("Pronóstico DMH no disponible:", e);
+      box.className = "";
+      this.failBox(box, "El pronóstico de la DMH no está disponible en este momento.", "https://www.meteorologia.gov.py/");
+    }
+    try {
+      const [ext] = await fetchJson(this.DMH + "asuncion_forecast?per_page=1&_fields=modified,acf");
+      const a = (ext && ext.acf) || {};
+      const cards = [];
+      for (let i = 2; i <= 7; i++) { // el día 1 es hoy y ya está arriba
+        if (!a[`fecha_dia_${i}`]) continue;
+        const [d, m] = this.text(a[`fecha_dia_${i}`]).split("-");
+        const txt = this.text(a[`texto_dia_${i}`]);
+        cards.push(el("div", { class: "fc" + (this.isRainy(txt) ? " rain" : "") },
+          el("span", { class: "when", text: `${d}/${m}` }),
+          el("span", { class: "row" }, icon(this.weatherIcon(a[`imagen_dia_${i}`], txt)),
+            el("span", { class: "temp", text: `${this.text(a[`min_dia_${i}`])}° / ${this.text(a[`max_dia_${i}`])}°` })),
+          el("span", { class: "txt", text: txt })));
+      }
+      if (!cards.length) throw new Error("vacío");
+      days.replaceChildren(...cards);
+    } catch (e) {
+      console.warn("Pronóstico extendido DMH no disponible:", e);
+      days.className = "";
+      this.failBox(days, "El pronóstico extendido no está disponible en este momento.", "https://www.meteorologia.gov.py/");
+    }
+  },
+
+  renderFeed(target, items, hostList, kind) {
+    let hot = 0;
+    const nodes = items.map((it) => {
+      const title = this.text(it.title && it.title.rendered);
+      const t = this.wpTime(it);
+      const href = this.safeUrl((it.acf && it.acf.file) || it.link, hostList);
+      const isNew = Number.isFinite(t) && Date.now() - t < CONFIG.OFFICIAL_HOT_HOURS * 3600e3;
+      const isAlert = CONFIG.OFFICIAL_HOT_WORDS.test(title);
+      if (isNew && isAlert) hot++;
+      const meta = el("span", { class: "muted" }, (Number.isFinite(t) ? fmtDate(t) + " " + fmtTime(t) + " · " + ago(t) : ""));
+      if (isNew && isAlert) meta.prepend(el("span", { class: "tag hot", text: "NUEVO" }), " ");
+      const isPdf = href && /\.pdf($|\?)/i.test(href);
+      const inner = [el("span", { class: "li-icon " + (isAlert ? "crit" : "rep") }, icon(isPdf ? "file" : kind === "sen" ? "shield" : "cloud")),
+        el("span", { class: "li-main" }, el("strong", { text: title || "(sin título)" }), meta),
+        href ? icon("ext", "icon-sm ext") : null];
+      return href
+        ? el("a", { class: "feed-item", href, target: "_blank", rel: "noopener", "aria-label": title + (isPdf ? " (PDF)" : "") }, ...inner)
+        : el("div", { class: "feed-item" }, ...inner);
+    });
+    target.replaceChildren(...nodes);
+    return hot;
+  },
+
+  async loadDmh() {
+    const box = $("#dmhFeed");
+    try {
+      const items = await fetchJson(this.DMH + `publish?per_page=${CONFIG.OFFICIAL_ITEMS}&_fields=date,date_gmt,link,title,acf`);
+      if (!Array.isArray(items) || !items.length) throw new Error("vacío");
+      this.hot.dmh = this.renderFeed(box, items, ["meteorologia.gov.py"], "dmh");
+    } catch (e) {
+      console.warn("Publicaciones DMH no disponibles:", e);
+      this.hot.dmh = 0;
+      this.failBox(box, "No se pudieron leer las publicaciones de la DMH.", "https://www.meteorologia.gov.py/publicaciones/");
+    }
+  },
+
+  async loadSen() {
+    const box = $("#senFeed");
+    try {
+      const items = await fetchJson(this.SEN + `posts?per_page=${CONFIG.OFFICIAL_ITEMS}&_fields=date,date_gmt,link,title`);
+      if (!Array.isArray(items) || !items.length) throw new Error("vacío");
+      this.hot.sen = this.renderFeed(box, items, ["sen.gov.py"], "sen");
+    } catch (e) {
+      console.warn("Publicaciones SEN no disponibles:", e);
+      this.hot.sen = 0;
+      this.failBox(box, "No se pudieron leer las publicaciones de la SEN.", "https://www.sen.gov.py/");
+    }
+  },
+
+  async refresh() {
+    await Promise.allSettled([this.loadForecast(), this.loadDmh(), this.loadSen()]);
+    const n = this.hot.dmh + this.hot.sen;
+    const b = $("#alertsBadge");
+    b.hidden = n === 0;
+    b.textContent = String(n);
+    $("#tab-alertas").setAttribute("aria-label", n ? `Alertas, ${n} publicación${n > 1 ? "es" : ""} nueva${n > 1 ? "s" : ""}` : "Alertas");
+  },
+};
+
+/* =====================================================================
+   UI — pestañas, hoja inferior, eventos
+   ===================================================================== */
+function renderDistances() {
+  for (const p of CRITICAL_POINTS) {
+    const node = document.querySelector(`[data-dist-for="${p.id}"]`);
+    if (!node) continue;
+    node.textContent = Geo.pos ? `${pointMeta(p)} · a ${fmtDist(haversine(Geo.pos.lat, Geo.pos.lng, p.lat, p.lng))}` : pointMeta(p);
+  }
+}
+
+function initTabs() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = (tab) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    setCollapsed(false);
+    $("#sheetBody").scrollTop = 0;
+    if (tab.id === "tab-reportes") Reports.render();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      n.focus(); select(n);
+    });
+  });
+}
+
+function setCollapsed(c) {
+  $("#sheet").classList.toggle("collapsed", c);
+  $("#collapseBtn").setAttribute("aria-expanded", String(!c));
+  $("#collapseLabel").textContent = c ? "Expandir panel" : "Contraer panel";
+  if (map) setTimeout(() => map.invalidateSize(), 260);
+}
+
+function initUI() {
+  initTabs();
+  $("#collapseBtn").addEventListener("click", () => setCollapsed(!$("#sheet").classList.contains("collapsed")));
+  $("#locateBtn").addEventListener("click", () => Geo.toggle());
+  $("#reportBtn").addEventListener("click", () => Reports.openDialog());
+  $("#rdUseGps").addEventListener("click", () => {
+    if (Geo.pos) { Reports.pending = { lat: Geo.pos.lat, lng: Geo.pos.lng, from: "gps" }; Reports.updateWhere(); }
+    else { if (Geo.watchId === null) Geo.toggle(); Reports.updateWhere(); toast("Buscando tu ubicación…"); }
+  });
+  $("#rdPickMap").addEventListener("click", () => Reports.startPick());
+  $("#pickCancel").addEventListener("click", () => Reports.stopPick());
+  // Se escucha el submit (y no el evento "close" del <dialog>, que no se disparó de forma
+  // confiable en las pruebas) para guardar sólo con el botón "Guardar reporte".
+  $("#reportForm").addEventListener("submit", (e) => {
+    const action = e.submitter ? e.submitter.value : "save";
+    e.preventDefault();
+    const dlg = $("#reportDialog");
+    if (dlg.open && dlg.close) dlg.close(); else dlg.removeAttribute("open");
+    if (action === "save") Reports.save();
+  });
+  $("#playBtn").addEventListener("click", () => Radar.togglePlay());
+  $("#frameSlider").addEventListener("input", (e) => { if (Radar.playing) Radar.togglePlay(); Radar.show(+e.target.value); });
+  $("#radarFab").addEventListener("click", () => Radar.setVisible(!Radar.visible));
+  $("#alertClose").addEventListener("click", () => {
+    if (Proximity.current) Proximity.dismissedKey = Proximity.current.key;
+    $("#alertBar").className = "";
+  });
+  const net = () => $("#netBanner").classList.toggle("show", !navigator.onLine);
+  window.addEventListener("online", () => { net(); Radar.refresh(); Official.refresh(); });
+  window.addEventListener("offline", net);
+  net();
+  // Si el diálogo está abierto esperando el GPS, toma la posición apenas llega.
+  setInterval(() => { if ($("#reportDialog").open && !Reports.pending && Geo.pos) { Reports.pending = { lat: Geo.pos.lat, lng: Geo.pos.lng, from: "gps" }; Reports.updateWhere(); } }, 2000);
+}
+
+/* =====================================================================
+   PWA ligera
+   ---------------------------------------------------------------------
+   El manifest se genera en JS como Blob con URLs ABSOLUTAS (un manifest en
+   data: URI no resuelve bien start_url relativo). Funciona para "Agregar a
+   pantalla de inicio" en Chrome/Android; en iOS Safari se usan las etiquetas
+   apple-* del <head>.
+   Service worker: OMITIDO. Un service worker tiene que ser un archivo .js
+   del mismo origen (no se puede registrar desde blob: ni data:), así que
+   rompería la regla de archivo único. Sin él no hay modo offline real:
+   sin conexión la app muestra avisos pero el mapa base y el radar no cargan.
+   ===================================================================== */
+function initManifest() {
+  try {
+    const here = location.href.split("#")[0];
+    const iconHref = document.getElementById("favicon").href;
+    const manifest = {
+      name: "Raudales Alerta PY", short_name: "Raudales PY", lang: "es-PY",
+      start_url: here, scope: new URL(".", here).href, display: "standalone",
+      background_color: "#f8fafc", theme_color: "#2563eb",
+      icons: [{ src: iconHref, sizes: "any", type: "image/svg+xml", purpose: "any" }],
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+    document.head.append(link);
+  } catch (e) { /* la PWA es opcional */ }
+}
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+(function boot() {
+  initUI();
+  initManifest();
+  try { initMap(); } catch (e) { console.error(e); $("#mapFallback").classList.add("show"); map = null; }
+  renderCriticalPoints();
+  Reports.render();
+  Radar.refresh();
+  Official.refresh();
+  setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
+  setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
+  setInterval(() => Proximity.check(), CONFIG.PROXIMITY_CHECK_MS);
+  setInterval(() => { Reports.render(); }, 60 * 1000); // actualiza "hace X min" y vencimientos
+})();
+</script>
+</body>
+</html>
