@@ -565,7 +565,8 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
     <!-- ===== Reportes ===== -->
     <div role="tabpanel" id="tp-reportes" aria-labelledby="tab-reportes" hidden>
       <h2 class="section-title">Reportes activos</h2>
-      <p class="muted">Guardados <strong>sólo en este dispositivo</strong>. Vencen a las 3 horas.</p>
+      <p class="muted" id="reportsInfo">Compartidos con todos los que usan la app, en vivo. Vencen a las 3 horas; si otros confirman que sigue el agua, duran hasta 6.</p>
+      <div class="notice" id="reportsNotice" hidden></div>
       <ul class="list" id="reportsList"></ul>
       <div class="empty" id="reportsEmpty">
         <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
@@ -610,7 +611,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <a class="btn block" href="https://infonegocios.com.py/conosur/raudales-py-una-aplicacion-ciudadana-busca-mejorar-la-circulacion-y-la-prevencion-durante-los-dias-de-lluvia" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg>Raudales PY (nota de prensa)<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
         <a class="btn block" href="https://www.waze.com/es-419/live-map/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Waze — mapa en vivo<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
       </div>
-      <p class="privacy">Tu ubicación se usa sólo en este dispositivo: no se envía a ningún servidor. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
+      <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos). El pronóstico se pide con tu zona redondeada a ~11 km. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
     </div>
   </div>
 </section>
@@ -624,7 +625,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
       <button type="button" class="btn" id="rdPickMap"><svg class="icon" aria-hidden="true"><use href="#i-hand"/></svg>Tocar mapa</button>
     </div>
     <label class="lbl" for="rdNote">Nota (opcional)</label>
-    <div class="hint" id="rdNoteHint">Máximo 140 caracteres. Se guarda sólo en este dispositivo.</div>
+    <div class="hint" id="rdNoteHint">Máximo 140 caracteres. Se comparte con todos; no incluye datos tuyos.</div>
     <textarea id="rdNote" maxlength="140" aria-describedby="rdNoteHint" placeholder="Ej.: el agua cubre toda la calzada"></textarea>
     <div class="dlg-actions">
       <button type="submit" class="btn report" id="rdSave" value="save"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>Guardar reporte</button>
@@ -671,7 +672,18 @@ const CONFIG = {
   RAIN_HERE_KM: 2,                // lluvia "sobre mí" = a menos de ~2 km (resolución del radar a zoom 7 ≈ 1,1 km/píxel)
 
   REPORT_TTL_MS: 3 * 60 * 60 * 1000,  // los reportes vencen a las 3 h
-  STORAGE_KEY: "raudalesAlertaPY.reports.v1",
+  STORAGE_KEY: "raudalesAlertaPY.reports.v1",   // reportes locales (sólo si Supabase no está disponible)
+  TOKEN_KEY: "raudalesAlertaPY.token",          // secreto aleatorio del dispositivo para quitar sus reportes
+  OWN_KEY: "raudalesAlertaPY.ownReports",       // ids de los reportes propios
+
+  // Reportes compartidos (Supabase). La clave es PÚBLICA por diseño: la
+  // seguridad la dan las reglas de la base (sólo lectura + funciones con
+  // límites). Ver supabase/esquema.sql.
+  SUPABASE_URL: "https://vimjjnkrsvthpkkvcxze.supabase.co",
+  SUPABASE_KEY: "sb_publishable_59YdwphntmsKSuAPhZGDdQ_vlTVbcpo",
+  SUPABASE_JS: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js",
+  SUPABASE_JS_SRI: "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7",
+  NEW_REPORT_NOTIFY_KM: 15,     // avisar en pantalla de reportes nuevos a menos de 15 km (o todos si no hay ubicación)
   DEVICE_KEY: "raudalesAlertaPY.deviceId",
 
   // Alertas oficiales (ver sección ALERTAS OFICIALES más abajo)
@@ -1272,84 +1284,167 @@ const Proximity = {
 /* =====================================================================
    REPORTES — acceso a datos aislado
    ---------------------------------------------------------------------
-   La UI SÓLO usa ReportStore.getReports / addReport / removeReport.
-   Hoy guardan en localStorage (sólo este dispositivo).
+   La UI SÓLO usa ReportStore.getReports / addReport / removeReport /
+   voteReport y el aviso onChange.
 
-   Para pasar a un backend compartido (Supabase o Firebase):
-   1. Reemplazar las tres funciones por llamadas al backend y hacerlas
-      async (la UI ya llama a addReport/removeReport con await, y
-      getReports se puede cachear en memoria tras un fetch inicial).
-      - Supabase: tabla reports(id uuid, lat float8, lng float8,
-        created_at timestamptz default now(), note text, device_id text);
-        RLS: insert para anon, select donde created_at > now() - 3h,
-        delete sólo si device_id coincide (o mejor, auth anónima de Supabase
-        y policy auth.uid() = owner). getReports → select; addReport → insert;
-        removeReport → delete. Para tiempo real: supabase.channel().on('postgres_changes')
-        y llamar a Reports.render() al recibir cambios.
-      - Firebase: colección "reports" en Firestore, reglas equivalentes,
-        onSnapshot() para tiempo real.
-   2. El vencimiento a 3 h debe aplicarse en el servidor (filtro en la
-      consulta + limpieza programada), no sólo en el cliente.
-   3. Moderación y abuso: con reportes compartidos hace falta límite por
-      dispositivo, y el aviso de privacidad debe cambiar (la posición del
-      reporte, no la del usuario, saldría del dispositivo).
-   4. La clave pública (anon key) de Supabase/Firebase es pública por diseño;
-      la seguridad la dan las reglas RLS / Security Rules.
+   Compartidos (Supabase): la tabla reports se LEE en público (sólo los
+   vigentes) y se escribe únicamente con funciones del servidor que ponen
+   límites: add_report, remove_report, vote_report (ver supabase/esquema.sql).
+   Sin cuentas: cada dispositivo guarda un secreto aleatorio y el servidor
+   sólo guarda su hash, en una tabla que nadie puede leer. Los cambios
+   llegan en vivo por Realtime; al volver a la app se recarga la lista.
+
+   Si Supabase no carga (sin internet, CDN caído), los reportes se guardan
+   en este dispositivo como antes, y la pestaña lo avisa.
    ===================================================================== */
 const ReportStore = (() => {
-  function deviceId() {
-    let id = null;
-    try { id = localStorage.getItem(CONFIG.DEVICE_KEY); } catch (e) { /* modo privado */ }
-    if (!id) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-      try { localStorage.setItem(CONFIG.DEVICE_KEY, id); } catch (e) {}
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  function token() {
+    let t = ls.get(CONFIG.TOKEN_KEY, null);
+    if (typeof t !== "string" || t.length < 32) {
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      t = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      ls.set(CONFIG.TOKEN_KEY, t);
     }
-    return id;
+    return t;
   }
-  const me = deviceId();
-  let memory = []; // respaldo si localStorage no está disponible
+  const own = new Set(ls.get(CONFIG.OWN_KEY, []));
+  const saveOwn = () => ls.set(CONFIG.OWN_KEY, [...own].slice(-50));
 
-  function readAll() {
-    try {
-      const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (e) { return memory; }
-  }
-  function writeAll(arr) {
-    memory = arr;
-    try { localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-  const valid = (r) => r && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(r.createdAt) && typeof r.id === "string";
+  let mode = "local";        // "local" | "shared"
+  let client = null, channel = null;
+  let cache = [];            // reportes compartidos en memoria
+  let listeners = [];
+  const emit = (ev) => listeners.forEach((f) => { try { f(ev); } catch (e) { console.error(e); } });
 
-  return {
-    /** Reportes vigentes (menos de 3 h), más nuevos primero. Cada uno trae `own`. */
-    getReports() {
+  // Diferencia entre el reloj del celular y el del servidor (hay celulares con
+  // la hora corrida). Se mide cuando llega un reporte recién creado y se usa
+  // para que "hace X min" y el vencimiento sean correctos.
+  let skew = 0;
+  const learnSkew = (serverIso) => {
+    const d = Date.now() - Date.parse(serverIso);
+    if (Number.isFinite(d) && Math.abs(d - skew) > 30000 && Math.abs(d) < 6 * 3600e3) {
+      skew = d;
+      cache = cache.map((x) => ({ ...x, createdAt: x._c + skew, expiresAt: x._e + skew }));
+    }
+  };
+  const fromRow = (r) => {
+    const c = Date.parse(r.created_at), e = Date.parse(r.expires_at);
+    return { id: r.id, lat: +r.lat, lng: +r.lng, note: r.note || "", _c: c, _e: e, createdAt: c + skew,
+      expiresAt: e + skew, sigue: r.sigue | 0, bajo: r.bajo | 0, shared: true };
+  };
+  const upsert = (r) => { cache = cache.filter((x) => x.id !== r.id).concat(r); };
+
+  // ---------- local (respaldo) ----------
+  const localAll = () => (ls.get(CONFIG.STORAGE_KEY, []) || []).filter((r) => r && Number.isFinite(r.lat) && Number.isFinite(r.createdAt));
+  const local = {
+    list() {
       const now = Date.now();
-      const all = readAll().filter(valid);
-      const alive = all.filter((r) => now - r.createdAt < CONFIG.REPORT_TTL_MS);
-      if (alive.length !== all.length) writeAll(alive); // limpieza de vencidos
-      return alive.sort((a, b) => b.createdAt - a.createdAt).map((r) => ({ ...r, own: r.deviceId === me }));
+      const alive = localAll().filter((r) => now - r.createdAt < CONFIG.REPORT_TTL_MS);
+      ls.set(CONFIG.STORAGE_KEY, alive);
+      return alive.map((r) => ({ ...r, expiresAt: r.createdAt + CONFIG.REPORT_TTL_MS, sigue: 0, bajo: 0, own: true, shared: false }));
     },
-    /** Agrega un reporte. Devuelve el reporte creado. */
-    async addReport({ lat, lng, note }) {
-      const r = {
-        id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-        lat: +lat, lng: +lng, createdAt: Date.now(),
-        note: String(note || "").trim().slice(0, 140), deviceId: me,
-      };
-      if (!valid(r)) throw new Error("Reporte inválido");
-      writeAll([...readAll().filter(valid), r]);
+    add({ lat, lng, note }) {
+      const r = { id: "local-" + Date.now(), lat: +lat, lng: +lng, note: String(note || "").trim().slice(0, 140), createdAt: Date.now() };
+      ls.set(CONFIG.STORAGE_KEY, localAll().concat(r));
       return { ...r, own: true };
     },
-    /** Quita un reporte propio. */
-    async removeReport(id) {
-      const all = readAll().filter(valid);
-      const target = all.find((r) => r.id === id);
-      if (!target || target.deviceId !== me) throw new Error("Sólo podés quitar tus propios reportes");
-      writeAll(all.filter((r) => r.id !== id));
-    },
+    remove(id) { ls.set(CONFIG.STORAGE_KEY, localAll().filter((r) => r.id !== id)); },
   };
+
+  // ---------- compartido ----------
+  function loadLib() {
+    return new Promise((resolve, reject) => {
+      if (window.supabase && window.supabase.createClient) return resolve();
+      const sc = document.createElement("script");
+      sc.src = CONFIG.SUPABASE_JS; sc.integrity = CONFIG.SUPABASE_JS_SRI; sc.crossOrigin = "anonymous"; sc.referrerPolicy = "no-referrer";
+      sc.onload = () => resolve(); sc.onerror = () => reject(new Error("no se pudo cargar supabase-js"));
+      document.head.append(sc);
+    });
+  }
+  async function fetchAll() {
+    const { data, error } = await client.from("reports").select("*").gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    cache = data.map(fromRow);
+  }
+  function subscribe() {
+    if (channel) client.removeChannel(channel);
+    channel = client.channel("reports-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, (p) => {
+        if (p.eventType === "DELETE") { cache = cache.filter((x) => x.id !== (p.old && p.old.id)); emit({ type: "delete" }); return; }
+        if (p.eventType === "INSERT") learnSkew(p.new.created_at);
+        const r = fromRow(p.new);
+        const isNew = p.eventType === "INSERT" && !cache.some((x) => x.id === r.id);
+        upsert(r);
+        emit({ type: isNew ? "insert" : "update", report: { ...r, own: own.has(r.id) } });
+      })
+      .subscribe((status) => {
+        // Al reconectar se recarga todo por si se perdieron cambios.
+        if (status === "SUBSCRIBED") { api.refresh(); emit({ type: "status", ok: true }); }
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") emit({ type: "status", ok: false });
+      });
+  }
+  const rpcError = (error) => new Error(error && error.message && !/^(JWT|fetch|Failed)/i.test(error.message) ? error.message : "No se pudo conectar con el servidor de reportes.");
+
+  const api = {
+    get mode() { return mode; },
+    onChange(f) { listeners.push(f); },
+    async init() {
+      if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return;
+      try {
+        await loadLib();
+        client = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+        await fetchAll();
+        mode = "shared";
+        subscribe();
+        emit({ type: "status", ok: true });
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") api.refresh(); });
+        window.addEventListener("online", () => api.refresh());
+      } catch (e) {
+        console.warn("Reportes compartidos no disponibles; se usan los locales:", e);
+        emit({ type: "status", ok: false });
+        clearTimeout(api._retry);
+        api._retry = setTimeout(() => api.init(), 60 * 1000); // reintento cada minuto
+      }
+    },
+    async refresh() {
+      if (mode !== "shared") return api.init();
+      try { await fetchAll(); emit({ type: "status", ok: true }); } catch (e) { emit({ type: "status", ok: false }); }
+    },
+    /** Reportes vigentes, más nuevos primero. Cada uno trae own. */
+    getReports() {
+      const now = Date.now();
+      const shared = cache.filter((r) => r.expiresAt > now).map((r) => ({ ...r, own: own.has(r.id) }));
+      return shared.concat(local.list()).sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async addReport({ lat, lng, note }) {
+      if (mode !== "shared") return local.add({ lat, lng, note });
+      const { data, error } = await client.rpc("add_report", { p_lat: +lat, p_lng: +lng, p_note: String(note || "").trim().slice(0, 140), p_token: token() });
+      if (error) throw rpcError(error);
+      own.add(data.id); saveOwn();
+      learnSkew(data.created_at);
+      const r = fromRow(data); upsert(r);
+      return { ...r, own: true };
+    },
+    async removeReport(id) {
+      if (String(id).startsWith("local-")) return local.remove(id);
+      const { error } = await client.rpc("remove_report", { p_id: id, p_token: token() });
+      if (error) throw rpcError(error);
+      cache = cache.filter((x) => x.id !== id); own.delete(id); saveOwn();
+    },
+    async voteReport(id, kind) {
+      const { data, error } = await client.rpc("vote_report", { p_id: id, p_kind: kind, p_token: token() });
+      if (error) throw rpcError(error);
+      upsert(fromRow(data));
+      const v = ls.get("raudalesAlertaPY.votes", {}); v[id] = kind; ls.set("raudalesAlertaPY.votes", v);
+    },
+    myVote(id) { return (ls.get("raudalesAlertaPY.votes", {}) || {})[id] || null; },
+  };
+  return api;
 })();
 
 const Reports = {
@@ -1403,13 +1498,13 @@ const Reports = {
   async save() {
     if (!this.pending) return;
     try {
-      await this.store.addReport({ ...this.pending, note: $("#rdNote").value });
+      const r = await this.store.addReport({ ...this.pending, note: $("#rdNote").value });
       $("#rdNote").value = "";
       this.pending = null;
-      toast("Reporte guardado en este dispositivo. Vence en 3 horas.");
+      toast(r.shared ? "Reporte compartido con todos. Vence en 3 horas." : "Sin conexión con el servidor: el reporte quedó sólo en este dispositivo.");
       this.render();
       Proximity.check();
-    } catch (e) { toast("No se pudo guardar el reporte."); }
+    } catch (e) { toast(e.message || "No se pudo guardar el reporte.", 5000); }
   },
 
   async remove(id) {
@@ -1420,6 +1515,51 @@ const Reports = {
       this.render();
       Proximity.check();
     } catch (e) { toast(e.message || "No se pudo quitar el reporte."); }
+  },
+
+  async vote(r, kind) {
+    try {
+      await this.store.voteReport(r.id, kind);
+      toast(kind === "sigue" ? "Gracias: confirmaste que sigue el agua." : "Gracias: marcaste que ya bajó.");
+      if (map) map.closePopup();
+      this.render();
+      Proximity.check();
+    } catch (e) { toast(e.message || "No se pudo registrar.", 5000); }
+  },
+
+  voteButtons(r) {
+    if (r.own || !r.shared) return null;
+    const mine = this.store.myVote(r.id);
+    return el("div", { class: "li-actions" },
+      el("button", { type: "button", class: "btn" + (mine === "sigue" ? " report" : ""), "aria-pressed": String(mine === "sigue"), onclick: () => this.vote(r, "sigue") }, "Sigue el agua"),
+      el("button", { type: "button", class: "btn" + (mine === "bajo" ? " primary" : ""), "aria-pressed": String(mine === "bajo"), onclick: () => this.vote(r, "bajo") }, icon("check", "icon-sm"), "Ya bajó"));
+  },
+
+  votesText(r) {
+    const parts = [];
+    if (r.sigue) parts.push(`${r.sigue} confirma${r.sigue > 1 ? "n" : ""} que sigue`);
+    if (r.bajo) parts.push(`${r.bajo} dice${r.bajo > 1 ? "n" : ""} que bajó`);
+    return parts.join(" · ");
+  },
+
+  /** Cambios que llegan en vivo desde otros dispositivos. */
+  onStoreChange(ev) {
+    if (ev.type === "status") {
+      const n = $("#reportsNotice");
+      const off = !ev.ok || this.store.mode !== "shared";
+      n.hidden = !off;
+      n.textContent = off ? "Sin conexión con el servidor de reportes: se muestran los guardados en este dispositivo. Se reintenta solo." : "";
+    }
+    if (ev.type === "insert" && !ev.report.own) {
+      const r = ev.report, p = Geo.pos;
+      const d = p ? haversine(p.lat, p.lng, r.lat, r.lng) : null;
+      if (d === null || d <= CONFIG.NEW_REPORT_NOTIFY_KM * 1000) {
+        toast("Nuevo reporte de raudal" + (d !== null ? " a " + fmtDist(d) : "") + (r.note ? ": " + r.note : "") + ".", 6000);
+        if (d !== null && d <= 3000) Drive.say("Nuevo raudal reportado a " + fmtDist(d).replace(" m", " metros").replace(" km", " kilómetros") + ".");
+      }
+    }
+    this.render();
+    if (ev.type !== "status") Proximity.check();
   },
 
   removeButton(r) {
@@ -1440,9 +1580,10 @@ const Reports = {
       const li = el("li", {},
         el("span", { class: "li-icon rep" }, icon("flag")),
         el("div", { class: "li-main" },
-          el("strong", { text: "Raudal " + ago(r.createdAt) + (r.own ? " · tuyo" : "") }),
-          el("span", { class: "muted", text: (r.note ? r.note + " · " : "") + "a las " + fmtTime(r.createdAt) })),
-        r.own ? el("div", { class: "li-actions" }, ver, this.removeButton(r)) : ver);
+          el("strong", { text: "Raudal " + ago(r.createdAt) + (r.own ? " · tuyo" : "") + (r.shared ? "" : " · sólo en este dispositivo") }),
+          el("span", { class: "muted", text: (r.note ? r.note + " · " : "") + "a las " + fmtTime(r.createdAt) + (this.votesText(r) ? " · " + this.votesText(r) : "") })),
+        r.own ? el("div", { class: "li-actions" }, ver, this.removeButton(r)) : ver,
+        this.voteButtons(r));
       ul.append(li);
     }
     if (!map) return;
@@ -1452,8 +1593,9 @@ const Reports = {
       m.bindPopup(() => el("div", {},
         el("strong", { text: "Raudal reportado " + ago(r.createdAt) }),
         r.note ? el("div", { text: r.note }) : null,
-        el("div", { class: "muted", text: "A las " + fmtTime(r.createdAt) + " · vence a las " + fmtTime(r.createdAt + CONFIG.REPORT_TTL_MS) }),
-        r.own ? this.removeButton(r) : null
+        el("div", { class: "muted", text: "A las " + fmtTime(r.createdAt) + " · vence a las " + fmtTime(r.expiresAt) }),
+        this.votesText(r) ? el("div", { class: "muted", text: this.votesText(r) }) : null,
+        r.own ? this.removeButton(r) : this.voteButtons(r)
       ));
       r._m = m;
       layers.reports.addLayer(m);
@@ -1917,6 +2059,8 @@ function initManifest() {
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
   Version.init();
+  ReportStore.onChange((ev) => Reports.onStoreChange(ev));
+  ReportStore.init();
   Drive.init();
   Nowcast.load();
   setInterval(() => Nowcast.load(), CONFIG.NOWCAST_REFRESH_MS);
