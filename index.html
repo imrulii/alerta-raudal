@@ -274,6 +274,9 @@ main { position: relative; flex: 1; min-height: 0; }
 }
 .play .icon { fill: currentColor; stroke: none; }
 .player-mid { flex: 1; min-width: 0; }
+.radar-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface-2); font-size: .9rem; }
+.radar-empty[hidden] { display: none; }
+.radar-empty span { flex: 1 1 14rem; }
 .player-time { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
 #frameLabel { font-size: 1.15rem; font-weight: 800; }
 .player-time .muted { font-size: .78rem; }
@@ -537,6 +540,10 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
           <input type="range" id="frameSlider" min="0" max="0" value="0" aria-label="Momento del radar">
         </div>
       </div>
+      <div class="radar-empty" id="radarEmpty" role="status" hidden>
+        <span id="radarEmptyText">El radar no muestra lluvia en la zona que estás viendo, por eso la animación no cambia el mapa.</span>
+        <button type="button" class="btn quiet" id="radarZoomOut">Ver dónde llueve</button>
+      </div>
       <div class="rain-card" role="status" aria-live="polite">
         <svg class="icon" aria-hidden="true"><use href="#i-rain"/></svg>
         <div><strong id="rainTitle">Lluvia cerca tuyo</strong><div class="muted" id="rainStatus">Activá «Mi ubicación» para ver si hay lluvia en el radar cerca tuyo.</div></div>
@@ -659,7 +666,9 @@ const CONFIG = {
   RADAR_FRAMES: 8,                // últimos 8 fotogramas = ~80 min
   RADAR_COLOR: 2,
   RADAR_OPTIONS: "1_0",           // suavizado, sin colores de nieve (para mostrar)
-  RADAR_SAMPLE_OPTIONS: "0_0",    // sin suavizado (para medir píxeles sin halo)
+  RADAR_SAMPLE_OPTIONS: "0_0",
+  RADAR_OVERVIEW_CENTER: [-23.5, -58.3], // vista de todo Paraguay para «Ver dónde llueve»
+  RADAR_OVERVIEW_ZOOM: 6,    // sin suavizado (para medir píxeles sin halo)
   RADAR_MAX_NATIVE_ZOOM: 7,
   RADAR_OPACITY: 0.7,
   RADAR_REFRESH_MS: 5 * 60 * 1000,
@@ -878,6 +887,8 @@ function initMap() {
   layers.reports = L.layerGroup().addTo(map);
   layers.user = L.layerGroup().addTo(map);
   map.on("click", (e) => Reports.onMapClick(e.latlng));
+  map.on("movestart", () => { Radar._viewSeq = (Radar._viewSeq || 0) + 1; });
+  map.on("moveend", () => { clearTimeout(Radar._viewT); Radar._viewT = setTimeout(() => Radar.checkView(), 400); });
 }
 
 function markerIcon(kind) {
@@ -967,6 +978,7 @@ const Radar = {
       $("#radarChip").setAttribute("aria-label", "Última actualización del radar: " + fmtTime(last));
       this.show(this.index);
       RainProbe.invalidate();
+      this.checkView();
       Proximity.check();
     } catch (err) {
       this.ok = false;
@@ -1027,12 +1039,57 @@ const Radar = {
 
   setVisible(v) {
     this.visible = v;
+    setTimeout(() => this.checkView(), 0);
     $("#radarFab").setAttribute("aria-pressed", String(v));
     this.show(this.index);
     toast(v ? "Radar visible" : "Radar oculto", 1500);
   },
 
   latestFrame() { return this.frames[this.frames.length - 1] || null; },
+
+  /* ¿Hay lluvia en lo que muestra el mapa? Lee los tiles z7 del último
+     fotograma (los mismos que usa RainProbe, en caché) dentro de la vista.
+     Si no hay, se avisa debajo del reproductor y se ofrece alejar el mapa:
+     si no, el botón de play parece no hacer nada. */
+  async checkView() {
+    const box = $("#radarEmpty");
+    const frame = this.latestFrame();
+    if (!map || !frame || !this.host || !this.visible) { box.hidden = true; return; }
+    const z = 7, n = 256 * 2 ** z, b = map.getBounds();
+    const toPx = (lat, lng) => {
+      const sin = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+      return [((lng + 180) / 360) * n, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * n];
+    };
+    const [x0, y0] = toPx(b.getNorth(), b.getWest()), [x1, y1] = toPx(b.getSouth(), b.getEast());
+    const tx0 = Math.floor(x0 / 256), tx1 = Math.floor(x1 / 256), ty0 = Math.floor(y0 / 256), ty1 = Math.floor(y1 / 256);
+    if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 20) { box.hidden = true; return; } // vista muy amplia: no se mide
+    const seq = (this._viewSeq = (this._viewSeq || 0) + 1);
+    const jobs = [];
+    for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++)
+      jobs.push(RainProbe.loadTile(this.tileUrl(frame.path, z, tx, ty, CONFIG.RADAR_SAMPLE_OPTIONS)).then((img) => ({ tx, ty, img })));
+    const tiles = await Promise.all(jobs);
+    if (seq !== this._viewSeq) return; // el mapa se movió mientras tanto
+    let rain = 0;
+    for (const { tx, ty, img } of tiles) {
+      if (rain >= 2) break;
+      if (!img) { box.hidden = true; return; } // sin datos: no afirmar nada
+      const ax = Math.max(0, Math.floor(x0 - tx * 256)), bx = Math.min(255, Math.floor(x1 - tx * 256));
+      const ay = Math.max(0, Math.floor(y0 - ty * 256)), by = Math.min(255, Math.floor(y1 - ty * 256));
+      for (let y = ay; y <= by && rain < 2; y++) for (let x = ax; x <= bx; x++) if (img.data[(y * 256 + x) * 4 + 3] >= 64 && ++rain >= 2) break;
+    }
+    const wide = map.getZoom() <= CONFIG.RADAR_OVERVIEW_ZOOM;
+    $("#radarEmptyText").textContent = wide
+      ? "Ahora el radar no muestra lluvia en ninguna parte de esta zona. La animación corre igual: mirá cómo cambia la hora."
+      : "El radar no muestra lluvia en la zona que estás viendo, por eso la animación no cambia el mapa.";
+    $("#radarZoomOut").hidden = wide;
+    box.hidden = rain >= 2;
+  },
+
+  zoomOut() {
+    if (!map) return;
+    map.setView(CONFIG.RADAR_OVERVIEW_CENTER, CONFIG.RADAR_OVERVIEW_ZOOM);
+    if (!this.playing) this.togglePlay();
+  },
 };
 
 /* ---------------------------------------------------------------------
@@ -2010,6 +2067,7 @@ function initUI() {
     if (action === "save") Reports.save();
   });
   $("#playBtn").addEventListener("click", () => Radar.togglePlay());
+  $("#radarZoomOut").addEventListener("click", () => Radar.zoomOut());
   $("#frameSlider").addEventListener("input", (e) => { if (Radar.playing) Radar.togglePlay(); Radar.show(+e.target.value); });
   $("#radarFab").addEventListener("click", () => Radar.setVisible(!Radar.visible));
   $("#alertClose").addEventListener("click", () => {
