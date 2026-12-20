@@ -138,3 +138,35 @@ alter table public.reports replica identity full;
 create extension if not exists pg_cron;
 select cron.schedule('borrar-reportes-vencidos', '*/15 * * * *',
   $$delete from public.reports where expires_at < now() - interval '1 hour'$$);
+
+-- ---------------------------------------------------------------------------
+-- 20/12/2026 — Seguridad (migración filtro_notas_y_permisos)
+-- * Se quitan permisos sobrantes: el público sólo tiene SELECT en reports.
+-- * Moderación de notas en add_report: sin enlaces, sin teléfonos y sin las
+--   palabras de public.blocked_words (tabla privada, se edita desde el panel).
+-- ---------------------------------------------------------------------------
+revoke references, trigger on public.reports from anon, authenticated;
+
+create table public.blocked_words (word text primary key check (word = lower(word)));
+alter table public.blocked_words enable row level security;
+revoke all on public.blocked_words from anon, authenticated;
+-- (la lista inicial de palabras está en la migración; no se repite acá)
+
+create or replace function public._note_problem(p_note text)
+returns text language plpgsql stable set search_path = '' as $$
+declare n text := lower(translate(coalesce(p_note, ''), 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun'));
+begin
+  if n ~* '(https?://|www\.|[a-z0-9-]+\.(com|net|org|py|ar|br|ly|me|io|co|xyz|info|link|app)(\M|/))' then
+    return 'No se permiten enlaces en la nota.';
+  end if;
+  if n ~ '\d[\d\s().+-]{6,}\d' then
+    return 'No se permiten números de teléfono en la nota.';
+  end if;
+  if exists (select 1 from public.blocked_words b where n ~ ('(^|[^a-z0-9])' || b.word || '([^a-z0-9]|$)')) then
+    return 'La nota tiene palabras no permitidas.';
+  end if;
+  return null;
+end $$;
+revoke all on function public._note_problem(text) from public, anon, authenticated;
+-- add_report ahora llama a _note_problem(clean) antes de insertar
+-- (ver la versión completa en la migración filtro_notas_y_permisos).
