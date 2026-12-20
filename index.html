@@ -59,9 +59,13 @@
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 8px rgba(15, 23, 42, .08);
   --shadow-md: 0 4px 12px rgba(15, 23, 42, .12), 0 12px 32px rgba(15, 23, 42, .12);
   --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px;
-  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  /* Tamaño de la interfaz: en celulares arranca más compacta (0.85) y se
+     puede cambiar con A− / A+ (pestaña Mapa). Los toques nunca bajan de 48 px. */
+  --ui-scale: 1;
+  --s-1: 4px; --s-2: calc(8px * var(--ui-scale)); --s-3: calc(12px * var(--ui-scale));
+  --s-4: calc(16px * var(--ui-scale)); --s-5: calc(24px * var(--ui-scale)); --s-6: calc(32px * var(--ui-scale));
   --tap: 48px;
-  --icon: 22px;
+  --icon: calc(22px * var(--ui-scale));
   --t-fast: 120ms; --t-med: 220ms;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -70,6 +74,11 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", "Helvetica Neue", Arial, sans-serif;
 }
+@media (max-width: 600px) { :root { --ui-scale: .85; } }
+:root[data-size="1"] { --ui-scale: .75; }
+:root[data-size="2"] { --ui-scale: .85; }
+:root[data-size="3"] { --ui-scale: 1; }
+:root[data-size="4"] { --ui-scale: 1.15; }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0b1220;
@@ -103,7 +112,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: calc(16px * var(--ui-scale))/1.5 var(--font); -webkit-font-smoothing: antialiased; }
 body { display: flex; flex-direction: column; overflow: hidden; }
 button, a, input, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
@@ -179,7 +188,7 @@ main { position: relative; flex: 1; min-height: 0; }
 /* ---------- Controles flotantes ---------- */
 .fab-col { position: absolute; z-index: 999; right: calc(var(--safe-r) + var(--s-3)); bottom: 96px; display: grid; gap: var(--s-2); }
 .fab {
-  width: 52px; height: 52px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-glass);
+  width: max(var(--tap), calc(52px * var(--ui-scale))); height: max(var(--tap), calc(52px * var(--ui-scale))); border-radius: 16px; border: 1px solid var(--border); background: var(--surface-glass);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow-sm);
   display: grid; place-items: center; cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast);
 }
@@ -190,13 +199,13 @@ main { position: relative; flex: 1; min-height: 0; }
 
 .cta {
   position: absolute; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: var(--s-4);
-  display: inline-flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 26px 0 20px;
+  display: inline-flex; align-items: center; gap: 10px; min-height: max(var(--tap), calc(60px * var(--ui-scale))); padding: 0 calc(26px * var(--ui-scale)) 0 calc(20px * var(--ui-scale));
   border: 0; border-radius: var(--r-pill); background: var(--report); color: var(--on-report);
   font-size: 1.08rem; font-weight: 800; letter-spacing: -.005em; box-shadow: var(--shadow-md); cursor: pointer; white-space: nowrap;
   transition: filter var(--t-fast) var(--ease), box-shadow var(--t-fast);
 }
 .cta:active { filter: brightness(.92); }
-.cta .icon { --icon: 24px; stroke-width: 2.4; }
+.cta .icon { --icon: calc(24px * var(--ui-scale)); stroke-width: 2.4; }
 
 #pickHint {
   position: absolute; z-index: 1001; left: calc(var(--safe-l) + var(--s-3)); right: calc(var(--safe-r) + var(--s-3)); bottom: 92px;
@@ -237,17 +246,17 @@ main { position: relative; flex: 1; min-height: 0; }
   padding-bottom: var(--safe-b); display: flex; flex-direction: column; max-height: 38vh;
   transition: max-height var(--t-med) var(--ease);
 }
-#sheet.collapsed { max-height: 112px; }
+#sheet.collapsed { max-height: max(112px, calc(124px * var(--ui-scale))); }
 #sheet.collapsed .sheet-body { display: none; }
-.sheet-handle { display: flex; justify-content: center; align-items: center; height: 26px; border: 0; background: transparent; cursor: pointer; width: 100%; }
+.sheet-handle { display: flex; justify-content: center; align-items: center; height: calc(26px * var(--ui-scale)); border: 0; background: transparent; cursor: pointer; width: 100%; }
 .sheet-handle::before { content: ""; width: 42px; height: 5px; border-radius: 3px; background: var(--control-border); opacity: .6; }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 0 var(--s-3) var(--s-2); padding: 4px; background: var(--surface-2); border-radius: var(--r-md); }
 .tabs [role="tab"] {
-  position: relative; min-height: 52px; border: 0; border-radius: 11px; background: transparent; color: var(--muted);
+  position: relative; min-height: max(var(--tap), calc(52px * var(--ui-scale))); border: 0; border-radius: 11px; background: transparent; color: var(--muted);
   font-weight: 700; font-size: .78rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   transition: background var(--t-fast) var(--ease), color var(--t-fast);
 }
-.tabs [role="tab"] .icon { --icon: 20px; }
+.tabs [role="tab"] .icon { --icon: calc(20px * var(--ui-scale)); }
 .tabs [role="tab"][aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm); }
 .badge {
   position: absolute; top: 4px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
@@ -269,11 +278,15 @@ main { position: relative; flex: 1; min-height: 0; }
 /* Radar */
 .player { display: flex; align-items: center; gap: var(--s-3); background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-2); }
 .play {
-  width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary);
+  width: max(var(--tap), calc(52px * var(--ui-scale))); height: max(var(--tap), calc(52px * var(--ui-scale))); border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary);
   display: grid; place-items: center; cursor: pointer; flex: none; box-shadow: var(--shadow-sm);
 }
 .play .icon { fill: currentColor; stroke: none; }
 .player-mid { flex: 1; min-width: 0; }
+.size-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.size-ctl { display: flex; align-items: center; gap: var(--s-2); }
+.size-ctl .btn { min-width: var(--tap); padding: 0 var(--s-3); font-weight: 800; }
+.size-ctl output { min-width: 3.2em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .radar-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--surface-2); font-size: .9rem; }
 .radar-empty[hidden] { display: none; }
 .radar-empty span { flex: 1 1 14rem; }
@@ -558,6 +571,14 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <span><span class="swatch crit" aria-hidden="true"></span>Punto crítico</span>
         <span><span class="swatch rep" aria-hidden="true"></span>Reporte (vence a las 3 h)</span>
         <span><span class="swatch me" aria-hidden="true"></span>Vos</span>
+      </div>
+      <div class="size-row">
+        <strong id="sizeLbl">Tamaño de la pantalla</strong>
+        <div class="size-ctl" role="group" aria-labelledby="sizeLbl">
+          <button type="button" class="btn quiet" id="sizeDown" aria-label="Achicar la interfaz">A−</button>
+          <output id="sizeVal" aria-live="polite">85 %</output>
+          <button type="button" class="btn quiet" id="sizeUp" aria-label="Agrandar la interfaz">A+</button>
+        </div>
       </div>
       <p class="muted">El radar muestra la última ~1 h 20 min en pasos de 10 min y llega con 10–20 min de demora. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Pronóstico de las próximas horas: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (modelo, no observación).</p>
     </div>
@@ -2053,6 +2074,33 @@ function initTabs() {
   });
 }
 
+/* Tamaño de la interfaz (A− / A+). Se guarda en este dispositivo. */
+const UISize = {
+  KEY: "raudalesAlertaPY.uiSize",
+  LEVELS: { 1: 75, 2: 85, 3: 100, 4: 115 },
+  current() {
+    const set = +document.documentElement.dataset.size;
+    if (this.LEVELS[set]) return set;
+    const saved = (() => { try { return +localStorage.getItem(this.KEY); } catch (e) { return 0; } })();
+    if (this.LEVELS[saved]) return saved;
+    return matchMedia("(max-width: 600px)").matches ? 2 : 3;
+  },
+  apply(level, save) {
+    level = Math.max(1, Math.min(4, level));
+    document.documentElement.dataset.size = String(level);
+    $("#sizeVal").textContent = this.LEVELS[level] + " %";
+    $("#sizeDown").disabled = level === 1;
+    $("#sizeUp").disabled = level === 4;
+    if (save) { try { localStorage.setItem(this.KEY, String(level)); } catch (e) {} }
+    if (map) setTimeout(() => map.invalidateSize(), 250);
+  },
+  init() {
+    this.apply(this.current(), false);
+    $("#sizeDown").addEventListener("click", () => this.apply(this.current() - 1, true));
+    $("#sizeUp").addEventListener("click", () => this.apply(this.current() + 1, true));
+  },
+};
+
 function setCollapsed(c) {
   $("#sheet").classList.toggle("collapsed", c);
   $("#collapseBtn").setAttribute("aria-expanded", String(!c));
@@ -2139,6 +2187,7 @@ function initManifest() {
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => Official.refresh(), CONFIG.OFFICIAL_REFRESH_MS);
   Version.init();
+  UISize.init();
   ReportStore.onChange((ev) => Reports.onStoreChange(ev));
   ReportStore.init();
   Drive.init();
