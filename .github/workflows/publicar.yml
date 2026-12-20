@@ -43,6 +43,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
+          node herramientas/csp.mjs _site/index.html
           # La versión cambia sólo cuando cambia el código (no en cada lectura del aviso).
           printf '{"version":"%s"}\n' "$(git log -1 --format=%h -- index.html)" > _site/version.json
 

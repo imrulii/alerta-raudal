@@ -2,6 +2,11 @@
 <html lang="es-PY">
 <head>
 <meta charset="utf-8">
+<!-- Política de seguridad: sólo se carga código y se conecta a los sitios que
+     usa la app. Al publicar, GitHub Actions cambia 'unsafe-inline' de
+     script-src por el hash del script de esta página (herramientas/csp.mjs),
+     así en la versión publicada no puede correr ningún otro script. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://tilecache.rainviewer.com https://cdnjs.cloudflare.com; connect-src 'self' https://api.rainviewer.com https://tilecache.rainviewer.com https://www.meteorologia.gov.py https://sen.gov.py https://www.sen.gov.py https://api.open-meteo.com https://vimjjnkrsvthpkkvcxze.supabase.co wss://vimjjnkrsvthpkkvcxze.supabase.co; manifest-src 'self' blob:; worker-src 'self' blob:; font-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Raudales Alerta PY</title>
 <meta name="description" content="Radar de lluvia, puntos críticos de raudales, reportes y alertas oficiales en Gran Asunción. Referencia informativa.">
@@ -639,7 +644,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s-3); border-rad
         <a class="btn block" href="https://infonegocios.com.py/conosur/raudales-py-una-aplicacion-ciudadana-busca-mejorar-la-circulacion-y-la-prevencion-durante-los-dias-de-lluvia" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg>Raudales PY (nota de prensa)<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
         <a class="btn block" href="https://www.waze.com/es-419/live-map/" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Waze — mapa en vivo<svg class="icon icon-sm trail" aria-hidden="true"><use href="#i-ext"/></svg></a>
       </div>
-      <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos). El pronóstico se pide con tu zona redondeada a ~11 km. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
+      <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos); como cualquier servidor, Supabase registra la dirección IP de la conexión. El pronóstico se pide con tu zona redondeada a ~11 km. Mapa © colaboradores de OpenStreetMap · Radar © RainViewer · Pronóstico y publicaciones: DMH y SEN.</p>
     </div>
   </div>
 </section>
