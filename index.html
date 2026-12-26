@@ -232,14 +232,17 @@ select { min-height: var(--tap); border-radius: 10px; border: 1px solid var(--li
 .st-row b { font: 700 1.2rem/1 var(--num); text-align: right; }
 .st-row .ch { font-size: .88rem; color: var(--muted); text-align: right; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; } td, th { text-align: left; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.fc { min-width: 0; overflow-wrap: anywhere; }
 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--accent); }
+summary::before { content: ""; width: 7px; height: 7px; margin: 0 10px 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); flex: none; } details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
 
 /* Zonas */
 .fam { display: grid; grid-template-columns: 8.2em 1fr 3.6em; gap: var(--s2); align-items: center; font-size: .92rem; padding: 3px 0; }
 .fam i { height: 12px; border-radius: 0 4px 4px 0; background: #b7791f; display: block; min-width: 2px; }
 .fam b { font: 600 1rem/1 var(--num); text-align: right; }
 ul.list { list-style: none; margin: 0; padding: 0; }
-ul.list li { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+ul.list li.zone { display: block; padding: 0; } ul.list details > ul.list { padding-left: var(--s3); }
+ul.list li:not(.zone) { display: flex; gap: var(--s3); align-items: flex-start; flex-wrap: wrap; padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
 .li-main { flex: 1; min-width: 0; } .li-main strong { display: block; font-weight: 600; line-height: 1.3; }
 .li-main p { font-size: .93rem; line-height: 1.4; }
 .li-actions { display: flex; flex-wrap: wrap; gap: var(--s2); flex: 0 0 100%; }
@@ -285,12 +288,16 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
 #helpBody .wx .icon { color: var(--accent); }
 @media (max-height: 640px) { .fabs { gap: 5px; } }
 .mk { display: grid; place-items: center; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
+.sub-title { font-size: 1rem; font-weight: 600; margin: var(--s4) 0 0; }
 .mk svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .mk.crit { width: 26px; height: 26px; border-radius: 50%; background: #b45309; }
 .mk.group { width: 34px; height: 34px; border-radius: 50%; background: #b45309; font: 700 15px/1 var(--num); }
 .mk.rep { width: 26px; height: 26px; border-radius: 7px; background: #d9480f; transform: rotate(45deg); } .mk.rep svg { transform: rotate(-45deg); }
 .mk.place { width: 22px; height: 22px; border-radius: 6px; background: #7a2fd0; }
-.mk.road { width: 26px; height: 26px; border-radius: 50%; background: #c0272d; }
+.mk.road { width: 26px; height: 26px; border-radius: 50%; background: #c0272d; } .mk.road.old { background: #5b6b72; }
+.mk.place.auto { background: #fff; color: #7a2fd0; border-color: #7a2fd0; }
+.mk.ford { width: 20px; height: 20px; border-radius: 50%; background: #0b7285; } .mk.ford svg { width: 12px; height: 12px; }
+.news { display: block; font-size: .93rem; line-height: 1.4; }
 .mk-river { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 24px; border-radius: 5px; border: 2px solid #fff; background: var(--c); color: #fff; font: 700 14px/1 var(--num); box-shadow: 0 1px 5px rgba(0,0,0,.45); }
 .mk-river.dark { color: #1d1600; }
 .mk-t { display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 52px; height: 26px; border-radius: 13px; background: var(--glass); color: var(--fg); font: 600 14px/1 var(--num); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
@@ -420,7 +427,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
 
         <div role="tabpanel" id="tp-rio" aria-labelledby="tab-rio" hidden>
           <div id="rioBox"><div class="skeleton"></div><div class="skeleton"></div></div>
-          <h2 class="section-title">Todo el río, de norte a sur</h2>
+          <h2 class="section-title">Todas las reglas, aguas abajo</h2>
           <div id="rioList"></div>
           <p class="src" id="rioSrc" style="margin-top:12px"></p>
         </div>
@@ -430,14 +437,19 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
           <div class="seg" role="group" aria-label="Qué mostrar">
             <button type="button" data-z="calles" aria-pressed="true">Calles y rutas</button>
             <button type="button" data-z="lugares" aria-pressed="false">Ciudades y barrios</button>
+            <button type="button" data-z="noticias" aria-pressed="false">Noticias</button>
             <button type="button" data-z="reportes" aria-pressed="false">Reportes</button>
             <button type="button" data-z="puntos" aria-pressed="false">Puntos críticos</button>
           </div>
           <div data-zp="calles"><ul class="list" id="callesList"></ul></div>
           <div data-zp="lugares" hidden>
             <div id="famBox"></div>
+            <h3 class="section-title">Agua cerca de las ciudades</h3>
+            <div id="satBox"><p class="muted">Leyendo los datos del satélite…</p></div>
+            <h3 class="section-title">Zonas afectadas, según la prensa</h3>
             <ul class="list" id="lugaresList"></ul>
           </div>
+          <div data-zp="noticias" hidden><div id="newsBox"><p class="muted">Leyendo las noticias…</p></div></div>
           <div data-zp="reportes" hidden>
             <p class="muted">Compartidos en vivo con todos los que usan la app. Vencen a las 3 horas; si otros confirman que sigue el agua, duran hasta 6.</p>
             <div class="notice" id="reportsNotice" hidden></div>
@@ -445,7 +457,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
             <div class="empty" id="reportsEmpty"><p>No hay reportes activos. Si ves un raudal, tocá la bandera naranja del mapa.</p></div>
           </div>
           <div data-zp="puntos" hidden>
-            <p class="muted">Lugares de Gran Asunción donde se forman raudales con frecuencia, según la prensa y las municipalidades.</p>
+            <p class="muted">Lugares donde se forman raudales con frecuencia, según la prensa y las municipalidades. Que tu ciudad no figure no significa que no haya: no encontramos datos publicados.</p>
             <ul class="list" id="pointsList"></ul>
           </div>
         </div>
@@ -568,7 +580,11 @@ const CONFIG = {
   WX_REFRESH_MS: 30 * 60 * 1000,
   RIO_URL: "rio.json",              // lo genera GitHub Actions (herramientas/rio-dmh.mjs)
   CRECIDA_URL: "datos/crecida.json", // calles, rutas y lugares, cargados a mano con fuente y fecha
-  AVISO_URL: "aviso.json",          // lo genera GitHub Actions cada ~30 min (herramientas/aviso-dmh.mjs)
+  CORTE_VENCE_DIAS: 5,              // un corte sin noticias hace más de 5 días pasa a «sin confirmar»
+  SAT_URL: "inundacion.json",       // agua desbordada cerca de cada ciudad, por satélite (herramientas/inundacion-sat.mjs)
+  NEWS_URL: "noticias.json",        // titulares recientes (herramientas/noticias.mjs)
+  VADOS_URL: "datos/vados.json",    // calles que cruzan arroyos sin puente, de OpenStreetMap
+  AVISO_URL: "aviso.json",          // respaldo por GitHub Actions; el rápido (10 min) está en Supabase
   AVISO_MAX_AGE_H: 24,              // un aviso emitido hace más de 24 h se muestra como "anterior"
   VERSION_URL: "version.json",      // cambia sólo cuando se publica código nuevo
   VERSION_CHECK_MS: 10 * 60 * 1000,
@@ -642,7 +658,52 @@ const CRITICAL_POINTS = [
   { id: "lam11", name: "Av. Carretera de López y San Pedro", zone: "Lambaré", lat: -25.37369, lng: -57.61715, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Lambaré" },
   { id: "lam12", name: "Av. Roa Bastos y Virgen de Caacupé", zone: "Lambaré", lat: -25.31877, lng: -57.60962, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Lambaré" },
   { id: "luq1", name: "Mariscal López y Curupayty (cerca del Club Balderrama)", zone: "Luque", lat: -25.26477, lng: -57.49726, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Luque" },
-  { id: "luq2", name: "Vapor Cué y Capitán Insfrán", zone: "Luque", lat: -25.27724, lng: -57.49670, approx: true, source: "La Nación (13/02/2026) / Municipalidad de Luque" },
+  { id: "luq2", name: "Vapor Cué y Capitán Insfrán", zone: "Luque", lat: -25.27724, lng: -57.49670, approx: true, source: "La Nación (13/02/2026) / Municipalidad de Luque" },  // Agregados 26/12/2026, para cubrir el interior. Cruces y barrios tomados de
+  // OpenStreetMap (Overpass). approx:true: centro del barrio según OSM, o un punto
+  // de la avenida cuando la fuente no nombra el cruce. En Mariano Roque Alonso la
+  // lista municipal da tramos: se marcó el extremo que se pudo ubicar.
+  { id: "enc1", name: "Lomas Valentinas y Constitución Nacional", zone: "Encarnación", lat: -27.32746, lng: -55.86371, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc2", name: "Lomas Valentinas y Av. Caballero", zone: "Encarnación", lat: -27.32610, lng: -55.86386, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc3", name: "Lomas Valentinas y 14 de Mayo", zone: "Encarnación", lat: -27.33261, lng: -55.86317, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc4", name: "Av. Caballero y Gral. Artigas", zone: "Encarnación", lat: -27.32663, lng: -55.87015, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc5", name: "Av. Caballero y Av. Rodríguez de Francia", zone: "Encarnación", lat: -27.32688, lng: -55.87315, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc6", name: "Av. Rodríguez de Francia y Villarrica", zone: "Encarnación", lat: -27.33099, lng: -55.87282, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc7", name: "Av. Rodríguez de Francia y Tomás Romero Pereira", zone: "Encarnación", lat: -27.33234, lng: -55.87267, approx: false, source: "ABC Color (20/09/2024) / Municipalidad" },
+  { id: "enc8", name: "Av. Caballero y Mcal. Estigarribia", zone: "Encarnación", lat: -27.32638, lng: -55.86717, approx: false, source: "ABC Color (2019)" },
+  { id: "enc9", name: "Av. Augusto Roa Bastos y Curupayty", zone: "Encarnación", lat: -27.33655, lng: -55.85706, approx: true, source: "ABC Color (2019)" },
+  { id: "cde1", name: "Av. Concejal Romero, junto al Lago de la República", zone: "Ciudad del Este", lat: -25.51397, lng: -54.61553, approx: true, source: "Canal Doce (12/10/2026) / Municipalidad" },
+  { id: "cde2", name: "Av. Adrián Jara y Av. Luis María Argaña (microcentro)", zone: "Ciudad del Este", lat: -25.51165, lng: -54.60698, approx: true, source: "Canal Doce (12/10/2026) / Educación FM" },
+  { id: "cde3", name: "Barrio Che La Reina (arroyo Acaraymí)", zone: "Ciudad del Este", lat: -25.49359, lng: -54.63826, approx: true, source: "La Nación (05/06/2025)" },
+  { id: "cde4", name: "Barrio 23 de Octubre (arroyo Amambay)", zone: "Ciudad del Este", lat: -25.53090, lng: -54.65668, approx: true, source: "La Nación (05/06/2025)" },
+  { id: "cde5", name: "Barrio San Roque", zone: "Ciudad del Este", lat: -25.56794, lng: -54.59896, approx: true, source: "La Nación (05/06/2025)" },
+  { id: "cde6", name: "Barrio San Rafael", zone: "Ciudad del Este", lat: -25.56974, lng: -54.61672, approx: true, source: "Canal Doce (12/10/2026)" },
+  { id: "pjc1", name: "Av. Carlos Domínguez y Rubio Ñu", zone: "Pedro Juan Caballero", lat: -22.54758, lng: -55.73531, approx: false, source: "La Nación (05/11/2021)" },
+  { id: "pjc2", name: "Barrio San Blas (arroyo Punta Vakapi)", zone: "Pedro Juan Caballero", lat: -22.56314, lng: -55.72608, approx: true, source: "ABC Color (19/12/2026)" },
+  { id: "cov1", name: "Barrio Costa Alegre", zone: "Coronel Oviedo", lat: -25.43266, lng: -56.45452, approx: true, source: "ABC Color (02/11/2026)" },
+  { id: "vil1", name: "Bulevar Río Apa, entrada a la ciudad", zone: "Villarrica", lat: -25.76675, lng: -56.44227, approx: true, source: "ABC Color (13/01/2020)" },
+  { id: "nem1", name: "Av. Prats Gill y Los Laureles", zone: "Ñemby", lat: -25.37875, lng: -57.54568, approx: false, source: "ABC Color (02/12/2026) / RDN (04/12/2026)" },
+  { id: "cap1", name: "Zona ex Aratirí, ruta PY02", zone: "Capiatá", lat: -25.34570, lng: -57.47982, approx: true, source: "La Nación (19/12/2026)" },
+  { id: "slo5", name: "Zona Laguna Grande", zone: "San Lorenzo", lat: -25.31699, lng: -57.52833, approx: true, source: "Última Hora (01/08/2026)" },
+  { id: "slo6", name: "Calle’i, barrio Ñu Porã", zone: "San Lorenzo", lat: -25.32804, lng: -57.47986, approx: true, source: "La Nación (06/04/2022) / PMT" },
+  { id: "luq3", name: "La Paz y Cap. Insfrán", zone: "Luque", lat: -25.27887, lng: -57.49778, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Luque" },
+  { id: "luq4", name: "Vergel Luqueño y Espinillo", zone: "Luque", lat: -25.25637, lng: -57.47464, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Luque" },
+  { id: "mra1", name: "Av. Brasilia y Puerto Rico", zone: "Mariano Roque Alonso", lat: -25.18468, lng: -57.53911, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra2", name: "Av. Brasilia y Bolivia", zone: "Mariano Roque Alonso", lat: -25.18392, lng: -57.53867, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra3", name: "Paseo de Fátima y Redentoristas", zone: "Mariano Roque Alonso", lat: -25.19704, lng: -57.54800, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra4", name: "Paseo de Fátima y Eusebio Ayala", zone: "Mariano Roque Alonso", lat: -25.22394, lng: -57.56185, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra5", name: "Gral. Garay y Paseo de Fátima", zone: "Mariano Roque Alonso", lat: -25.21932, lng: -57.55915, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra6", name: "Gral. Garay y A. Quintana", zone: "Mariano Roque Alonso", lat: -25.22037, lng: -57.55436, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra7", name: "Platanillo y Cañada del Carmen", zone: "Mariano Roque Alonso", lat: -25.21577, lng: -57.53111, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra8", name: "Picuiba y Cañada del Carmen", zone: "Mariano Roque Alonso", lat: -25.21686, lng: -57.53132, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra9", name: "W. Marecos y Cnel. Benítez Vera", zone: "Mariano Roque Alonso", lat: -25.20247, lng: -57.52713, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra10", name: "Av. Saavedra y Nanawa", zone: "Mariano Roque Alonso", lat: -25.20853, lng: -57.53331, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra11", name: "Av. Boquerón y Bernabé Suárez", zone: "Mariano Roque Alonso", lat: -25.21023, lng: -57.54493, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra12", name: "Av. Mcal. Estigarribia y Cnel. J. Fernández", zone: "Mariano Roque Alonso", lat: -25.21832, lng: -57.53619, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra13", name: "Av. Gral. Caballero y Cnel. J. Fernández", zone: "Mariano Roque Alonso", lat: -25.21954, lng: -57.53662, approx: true, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra14", name: "Estados Unidos y San Pedro", zone: "Mariano Roque Alonso", lat: -25.19711, lng: -57.52111, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra15", name: "Fulgencio Yegros y Fernando de la Mora", zone: "Mariano Roque Alonso", lat: -25.22321, lng: -57.52309, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra16", name: "Capellán Elías Aguiar y Redentor", zone: "Mariano Roque Alonso", lat: -25.19982, lng: -57.54333, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
+  { id: "mra17", name: "Capellán Elías Aguiar y José Guerrero", zone: "Mariano Roque Alonso", lat: -25.20096, lng: -57.54341, approx: false, source: "La Nación (13/02/2026) / Municipalidad de MRA" },
 ];
 
 /* =====================================================================
@@ -678,20 +739,20 @@ function haversine(lat1, lng1, lat2, lng2) {
 }
 const fmtDist = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
-async function fetchJson(url, retries = 1) {
-  try { return await fetchJsonOnce(url); }
+async function fetchJson(url, retries = 1, headers) {
+  try { return await fetchJsonOnce(url, headers); }
   catch (e) {
     // Un reintento: los sitios oficiales a veces tardan en la primera respuesta.
-    if (retries > 0 && navigator.onLine !== false) { await new Promise((r) => setTimeout(r, 1500)); return fetchJson(url, retries - 1); }
+    if (retries > 0 && navigator.onLine !== false) { await new Promise((r) => setTimeout(r, 1500)); return fetchJson(url, retries - 1, headers); }
     throw e;
   }
 }
-async function fetchJsonOnce(url) {
+async function fetchJsonOnce(url, headers = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), CONFIG.FETCH_TIMEOUT_MS);
   try {
     // credentials:"omit" → nunca se mandan cookies; referrerPolicy → no se envía la URL de esta página.
-    const res = await fetch(url, { signal: ctrl.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+    const res = await fetch(url, { headers, signal: ctrl.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return await res.json();
   } finally { clearTimeout(t); }
@@ -748,9 +809,10 @@ const LAYERS = [ // orden del panel «Capas»
   { id: "flood", name: "Agua desbordada", hint: "Satélite de la NASA, últimos días", key: "#7a2fd0" },
   { id: "river", name: "Nivel del río", hint: "Lectura diaria de la DMH", key: "#7b1526" },
   { id: "roads", name: "Calles y rutas cortadas", hint: "Prensa y municipios, con fecha", key: "#c0272d" },
-  { id: "places", name: "Ciudades y barrios afectados", hint: "Prensa y organismos oficiales", key: "#7a2fd0" },
+  { id: "places", name: "Ciudades y barrios afectados", hint: "Prensa y satélite", key: "#7a2fd0" },
   { id: "temps", name: "Temperatura", hint: "Ciudades principales", key: "var(--accent)" },
-  { id: "critical", name: "Puntos críticos de raudales", hint: "Gran Asunción", key: "#b45309" },
+  { id: "critical", name: "Puntos críticos de raudales", hint: "Prensa y municipios, por ciudad", key: "#b45309" },
+  { id: "fords", name: "Vados", hint: "Calles que cruzan un arroyo sin puente", key: "#0b7285" },
   { id: "reports", name: "Reportes", hint: "De quienes usan la app", key: "#d9480f" },
 ];
 const LayerPrefs = {
@@ -767,6 +829,7 @@ const MK_ICON = {
   crit: '<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>',
   rep: '<svg viewBox="0 0 24 24"><path d="M4 22V4M4 4h12l-2 4 2 4H4"/></svg>',
   road: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>',
+  ford: '<svg viewBox="0 0 24 24"><path d="M12 3v7M3 15c3-3 6 3 9 0s6 3 9 0M3 20c3-3 6 3 9 0s6 3 9 0"/></svg>',
   place: '<svg viewBox="0 0 24 24"><path d="M3 10c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0"/></svg>',
 };
 
@@ -781,7 +844,7 @@ function initMap() {
   for (const [name, z] of [["mask", 300], ["flood", 340], ["radar", 350]]) {
     map.createPane(name).style.zIndex = z; map.getPane(name).style.pointerEvents = "none";
   }
-  for (const id of ["critical", "reports", "user", "river", "roads", "places", "temps"]) layers[id] = L.layerGroup();
+  for (const id of ["fords", "critical", "reports", "user", "river", "roads", "places", "temps"]) layers[id] = L.layerGroup();
   layers.user.addTo(map);
   layers.flood = new FloodLayer({ pane: "flood", opacity: 0.8, maxNativeZoom: 9, minZoom: 5, maxZoom: 19,
     bounds: [[-28.2, -63.2], [-18.8, -53.8]], attribution: 'Inundación: <a href="https://earthdata.nasa.gov/" target="_blank" rel="noopener">NASA</a>' });
@@ -810,7 +873,7 @@ function applyLayers() {
   const show = {
     radar: true, flood: Radar.tried, // el satélite espera al primer cuadro de lluvia: con internet lento, compiten
      river: true, reports: true,
-    roads: true, places: z >= 7.5, temps: z < 10.5, critical: true,
+    roads: true, places: z >= 7.5, temps: z < 10.5, critical: true, fords: z >= 9,
   };
   for (const { id } of LAYERS) {
     const want = LayerPrefs.on(id) && show[id], l = layers[id];
@@ -827,13 +890,13 @@ function applyLayers() {
 /** Saca las etiquetas (río y temperatura) que se encimarían, por orden de importancia. */
 function declutter() {
   if (!map) return;
-  const order = ["asuncion", "concepcion", "pilar", "bahia-negra", "fuerte-olimpo", "vallemi", "alberdi", "rosario", "isla-margarita", "villeta"];
+  const order = ["asuncion", "concepcion", "pilar", "ciudad-del-este", "encarnacion", "salto-guaira", "bahia-negra", "fuerte-olimpo", "vallemi", "alberdi", "rosario", "isla-margarita", "villeta"];
   const rank = (m) => (m._rio ? (order.indexOf(m._rio) + 1 || 20) : 30 + m._ord), taken = [];
   const ms = [...layers.river.getLayers(), ...layers.temps.getLayers()].filter((m) => m._icon).sort((a, b) => rank(a) - rank(b));
   for (const m of ms) {
     const p = map.latLngToContainerPoint(m.getLatLng()), o = m.options.icon.options, x = p.x - o.iconAnchor[0], y = p.y - o.iconAnchor[1], w = o.iconSize[0], h = o.iconSize[1];
     const hit = taken.some((t) => x < t[0] + t[2] && x + w > t[0] && y < t[1] + t[3] && y + h > t[1]);
-    m._icon.classList.toggle("lbl-off", hit); if (!hit) taken.push([x, y, w, h]);
+    m._icon.classList.toggle("lbl-off", hit); if (m._rio) m.setZIndexOffset(hit ? 300 : m._rio === "asuncion" ? 600 : 400); if (!hit) taken.push([x, y, w, h]);
   }
 }
 
@@ -854,21 +917,24 @@ const Help = {
     ]) + sec("Agua desbordada (satélite)", [
       row(sw("rgb(122,47,208)"), "<b>Violeta fuerte:</b> inundación fuera de lo común."),
       row(sw("rgb(190,150,240)"), "<b>Violeta claro:</b> zona que suele inundarse."),
-    ], "", "El satélite no ve bajo las nubes. Que no haya violeta no asegura que esté seco.") + sec("Nivel del río Paraguay", [
+    ], "", "El satélite no ve bajo las nubes. Que no haya violeta no asegura que esté seco.") + sec("Nivel de los ríos", [
       row(river(CAT.normal[1]), "<b>Verde:</b> normal."),
       row(river(CAT.vigilancia[1], true), "<b>Amarillo:</b> vigilancia, más alto que lo habitual."),
       row(river(CAT.advertencia[1], true), "<b>Naranja:</b> advertencia."),
       row(river(CAT.critico[1]), "<b>Rojo:</b> crítico."),
       row(river(CAT.desastre[1]), "<b>Bordó:</b> desastre, un nivel que casi nunca se alcanza."),
-      row(river("#4a616a"), "<b>Gris:</b> puerto sin categoría oficial."),
+      row(river("#4a616a"), "<b>Gris:</b> puerto sin categoría oficial, como los del río Paraná."),
       row(`<span class="lbl-off">${river(CAT.desastre[1], false, "").replace("mk-river", "mk-river hp-dot")}</span>`, "<b>Cuadradito:</b> otro puerto. Acercá el mapa para ver el número."),
     ], "", "El número son los metros que marca la regla de ese puerto.") + sec("Zonas y calles", [
       row(mk("road"), "<b>Círculo rojo con una raya:</b> calle, ruta o paso cortado, inundado o dañado."),
+      row(mk("road old", MK_ICON.road), "<b>Círculo gris con una raya:</b> corte sin confirmar, sin datos nuevos hace días. Puede seguir cortado."),
       row(line(""), "<b>Línea roja:</b> tramo afectado."),
       row(line("10 8"), "<b>Línea roja cortada:</b> tramo aproximado."),
-      row(mk("place"), "<b>Cuadrado violeta con olas:</b> ciudad o barrio afectado por la crecida."),
+      row(mk("place"), "<b>Cuadrado violeta con olas:</b> ciudad o barrio afectado por la crecida, según la prensa."),
+      row(mk("place auto", MK_ICON.place), "<b>Cuadrado blanco con olas:</b> ciudad con agua desbordada cerca, según el satélite. No significa que esté inundada."),
       row(mk("crit"), "<b>Círculo naranja con «!»:</b> punto crítico, se inunda seguido cuando llueve fuerte."),
-      row(mk("group", String(CRITICAL_POINTS.length)), "<b>Círculo con número:</b> cantidad de puntos críticos. Tocalo para acercarte."),
+      row(mk("group", String(CRITICAL_POINTS.length)), "<b>Círculo con número:</b> cantidad de puntos críticos en esa zona. Tocalo para acercarte."),
+      row(mk("ford"), "<b>Círculo verde azulado:</b> vado, una calle que cruza un arroyo sin puente. Con lluvia, no cruces."),
       row(mk("rep"), "<b>Rombo naranja con bandera:</b> raudal reportado por alguien que usa la app."),
       row('<span class="me-dot"></span>', "<b>Punto azul:</b> tu ubicación. El círculo a su alrededor es el margen de error."),
     ], "", "Tocá cualquiera en el mapa para ver el detalle y la fuente.") + sec("Temperatura y clima", [
@@ -897,9 +963,17 @@ async function loadBorders() {
     // Todo lo que no es Paraguay queda atenuado: el país es el foco.
     const ring = g.pais.coordinates[0].map(([x, y]) => [y, x]);
     L.polygon([[[-60, -110], [15, -110], [15, 0], [-60, 0]], ring], { pane: "mask", stroke: false, fillColor: "#5d7078", fillOpacity: 0.34, interactive: false }).addTo(map);
+    departmentAt.data = g.departamentos.features;
     L.geoJSON(g.departamentos, { pane: "mask", interactive: false, style: { color: "#4a616a", weight: 0.8, opacity: 0.55, fill: false } }).addTo(map);
     L.polyline(ring, { pane: "mask", className: "pais", weight: 2.2, opacity: 0.9, interactive: false }).addTo(map);
   } catch (e) { console.warn("Límites no disponibles:", e); }
+}
+
+/** Departamento de un punto (límites simplificados: cerca del borde puede fallar). */
+function departmentAt(lat, lng) {
+  const inside = (r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > lat !== r[j][1] > lat && lng < ((r[j][0] - r[i][0]) * (lat - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  const f = (departmentAt.data || []).find((x) => (x.geometry.type === "Polygon" ? [x.geometry.coordinates] : x.geometry.coordinates).some((p) => inside(p[0])));
+  return f ? f.properties.nombre : null;
 }
 
 function initLayersBox() {
@@ -916,8 +990,8 @@ function toggleLayersBox(open = $("#layersBox").hidden) {
 }
 
 function markerIcon(kind, extra = "") {
-  const size = { crit: 26, rep: 26, road: 26, place: 22, group: 34 }[kind];
-  return L.divIcon({ className: "", html: `<div class="mk ${kind}">${MK_ICON[kind] || extra}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
+  const size = { crit: 26, rep: 26, road: 26, "road old": 26, place: 22, "place auto": 22, ford: 20, group: 34 }[kind];
+  return L.divIcon({ className: "", html: `<div class="mk ${kind}">${MK_ICON[kind.split(" ")[0]] || extra}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2] });
 }
 /** Centra un punto en la parte visible del mapa (arriba del panel abierto en el celular). */
 function goTo(lat, lng, zoom) {
@@ -929,22 +1003,35 @@ function goTo(lat, lng, zoom) {
 function pointMeta(p) { return `${p.zone}${p.approx ? ", ubicación aproximada" : ""}`; }
 function renderCriticalPoints() {
   const ul = $("#pointsList"); ul.replaceChildren();
-  for (const p of CRITICAL_POINTS) {
+  const byZone = new Map();
+  for (const p of CRITICAL_POINTS) (byZone.get(p.zone) || byZone.set(p.zone, []).get(p.zone)).push(p);
+  for (const [zone, list] of [...byZone].sort((a, b) => a[0].localeCompare(b[0], "es"))) {
+    const inner = el("ul", { class: "list" });
+    ul.append(el("li", { class: "zone" }, el("details", {}, el("summary", { text: `${zone} (${list.length})` }), inner)));
+    for (const p of list) {
     const meta = el("p", { class: "muted", text: pointMeta(p) }); meta.dataset.distFor = p.id;
-    ul.append(el("li", {}, el("div", { class: "li-main" }, el("strong", { text: p.name }), meta),
+    inner.append(el("li", {}, el("div", { class: "li-main" }, el("strong", { text: p.name }), meta),
       el("button", { type: "button", class: "btn quiet", "aria-label": "Ver " + p.name + " en el mapa", onclick: () => { LayerPrefs.on("critical") || LayerPrefs.set("critical", true); goTo(p.lat, p.lng, 16); if (p._marker) p._marker.openPopup(); } }, "Ver")));
+    }
   }
   renderCriticalMarkers();
 }
-/** De lejos, los 30 puntos se tapan entre sí: se muestra uno solo con la cantidad. */
+/** De lejos los puntos se tapan entre sí: se junta cada zona en un círculo con la cantidad. */
 function renderCriticalMarkers() {
   if (!map) return;
   layers.critical.clearLayers();
   if (map.getZoom() < 11) {
     if (map.getZoom() < 7.5) return;
-    const n = CRITICAL_POINTS.length, c = CRITICAL_POINTS.reduce((a, p) => [a[0] + p.lat / n, a[1] + p.lng / n], [0, 0]);
-    L.marker(c, { icon: markerIcon("group", String(n)), title: n + " puntos críticos", alt: n + " puntos críticos de Gran Asunción" })
-      .on("click", () => map.fitBounds(CRITICAL_POINTS.map((p) => [p.lat, p.lng]), { padding: [40, 40] })).addTo(layers.critical);
+    const groups = [];
+    for (const p of CRITICAL_POINTS) {
+      const g = groups.find((x) => haversine(x[0].lat, x[0].lng, p.lat, p.lng) < 30000);
+      if (g) g.push(p); else groups.push([p]);
+    }
+    for (const g of groups) {
+      const n = g.length, c = g.reduce((t, p) => [t[0] + p.lat / n, t[1] + p.lng / n], [0, 0]), zones = new Set(g.map((p) => p.zone));
+      const txt = `${n} punto${n > 1 ? "s críticos" : " crítico"} en ${zones.size > 1 ? "Gran Asunción" : g[0].zone}`;
+      L.marker(c, { icon: markerIcon("group", String(n)), title: txt, alt: txt }).on("click", () => map.fitBounds(g.map((p) => [p.lat, p.lng]), { padding: [40, 40], maxZoom: 15 })).addTo(layers.critical);
+    }
     return;
   }
   for (const p of CRITICAL_POINTS) {
@@ -1394,7 +1481,8 @@ const Situation = {
     const add = (name, lat, lng, kind) => near.push({ name, kind, d: haversine(pos.lat, pos.lng, lat, lng) });
     CRITICAL_POINTS.forEach((p) => add(p.name, p.lat, p.lng, "punto"));
     Reports.store.getReports().forEach((r) => add("un raudal reportado " + ago(r.createdAt), r.lat, r.lng, "reporte"));
-    Zonas.calles().forEach((c) => (c.linea || (c.punto ? [c.punto] : [])).forEach(([a, b]) => add(c.nombre, a, b, "calle")));
+    Zonas.calles().forEach((c) => (c.linea || (c.punto ? [c.punto] : [])).forEach(([a, b]) => add(c.nombre, a, b, Zonas.old(c) ? "vieja" : "calle")));
+    Auto.vados.forEach(([a, b, n]) => add(n ? "un vado en " + n : "un vado (calle que cruza un arroyo)", a, b, "vado"));
     near.sort((a, b) => a.d - b.d);
 
     const lines = [];
@@ -1406,14 +1494,21 @@ const Situation = {
     } else if (covered === false) lines.push(["cloud", "Tu zona parece estar fuera de la cobertura del radar."]);
     else lines.push(["cloud", `El radar de las ${fmtTime(rain.time)} no detecta lluvia en ${CONFIG.RAIN_NEAR_KM} km. Llega con demora, así que igual puede estar lloviendo.`]);
     const st = Rio.nearest(pos.lat, pos.lng);
-    if (st) lines.push(["gauge", `Río Paraguay en ${st.e.nombre} (a ${fmtDist(st.d)}): ${fmtM(st.e.nivel)}, ${Rio.label(st.e).toLowerCase()}.`]);
+    if (st) lines.push(["gauge", `Río ${Rio.rio(st.e)} en ${st.e.nombre} (a ${fmtDist(st.d)}): ${fmtM(st.e.nivel)}, ${Rio.label(st.e).toLowerCase()}.`]);
     const cut = new Set(near.filter((n) => n.kind === "calle" && n.d < 10000).map((n) => n.name));
     if (cut.size) lines.push(["road", `${cut.size} ${cut.size > 1 ? "calles o pasos cortados" : "calle cortada"} a menos de 10 km. El más cercano: ${near.find((n) => n.kind === "calle").name}.`]);
+    const viejas = new Set(near.filter((n) => n.kind === "vieja" && n.d < 10000).map((n) => n.name));
+    if (viejas.size) lines.push(["road", `${viejas.size} ${viejas.size > 1 ? "cortes" : "corte"} sin confirmar a menos de 10 km. Averiguá antes de ir.`]);
+    const agua = Auto.sat && Auto.sat.conAgua.map((c) => ({ c, d: haversine(pos.lat, pos.lng, c.lat, c.lng) })).sort((a, b) => a.d - b.d)[0];
+    if (agua && agua.d < 15000) lines.push(["drop", `El satélite ve agua desbordada cerca de ${agua.c.nombre} (a ${fmtDist(agua.d)}).`]);
     $("#hereCard").hidden = false;
     $("#hereCard").replaceChildren(el("div", { style: "display:grid;gap:8px" }, el("strong", { text: "Cómo está tu zona" }), ...lines.map(([i, t]) => el("div", { class: "row", style: "align-items:flex-start" }, icon(i, "icon-sm"), el("span", { text: t })))));
 
-    const c = near[0] && near[0].d <= CONFIG.PROXIMITY_M ? near[0] : null, wet = rain && (rain.here || rain.near);
+    const wet = rain && (rain.here || rain.near);
+    // Los vados sólo importan con lluvia: en seco no se avisa.
+    const close = near.filter((n) => n.d <= CONFIG.PROXIMITY_M && (n.kind !== "vado" || wet)), c = close.find((n) => n.kind === "calle") || close[0] || null;
     if (c && c.kind === "calle") this.render({ level: "red", label: "Calle cortada cerca", key: "c:" + c.name, text: `${c.name}, a ${fmtDist(c.d)}.` });
+    else if (c && c.kind === "vieja") this.render({ level: wet ? "red" : "yellow", label: "Corte sin confirmar", key: "v:" + c.name, text: `${c.name}, a ${fmtDist(c.d)}. Puede seguir cortada.` });
     else if (c && wet) this.render({ level: "red", label: "Riesgo alto", key: "r:" + c.name, text: `Estás a ${fmtDist(c.d)} de ${c.name} y hay lluvia en el radar. Evitá esta zona.` });
     else if (c) this.render({ level: "yellow", label: "Precaución", key: "y:" + c.name, text: `Estás a ${fmtDist(c.d)} de ${c.name}. Si llueve, evitá esta zona.` });
     else if (rain && rain.here >= 25) this.render({ level: "info", label: "Lluvia " + rainWord(rain.here), key: "i:rain", text: "El radar la muestra sobre tu zona. Atento a calles anegadas." });
@@ -1585,7 +1680,7 @@ const Weather = {
 };
 
 /* =====================================================================
-   NIVEL DEL RÍO PARAGUAY
+   NIVEL DE LOS RÍOS (Paraguay, Paraná, Pilcomayo y Tebicuary)
    ---------------------------------------------------------------------
    rio.json lo genera GitHub Actions leyendo la tabla de la DMH
    (herramientas/rio-dmh.mjs): una lectura por día y estación. La categoría
@@ -1601,6 +1696,7 @@ const isoDay = (s) => { const [y, m, d] = s.split("-"); return `${d}/${m}`; };
 const Rio = {
   data: null, sel: "asuncion",
   cat(e) { return CAT[e.categoria] || ["Sin categoría oficial", "var(--line-strong)"]; },
+  rio(e) { return e.rio || "Paraguay"; },
   label(e) { return this.cat(e)[0] === "Sin categoría oficial" ? "sin categoría oficial" : "Nivel de " + this.cat(e)[0].toLowerCase(); },
   nearest(lat, lng) {
     if (!this.data) return null;
@@ -1636,8 +1732,8 @@ const Rio = {
     const e = E.find((x) => x.id === this.sel) || asu, pr = this.press(e), pk = this.peak(e), rec = this.prevRecord(e), ch = e.cambioCm;
     const up = ch > 0 ? `Subió ${ch} cm en un día` : ch < 0 ? `Bajó ${-ch} cm en un día` : "Sin cambios en un día";
     const c = this.cat(e), week = e.serie.length > 7 ? e.nivel - e.serie[e.serie.length - 8][1] : null;
-    $("#rioBox").replaceChildren(
-      el("h2", { class: "section-title", style: "margin-top:0", text: "Río Paraguay en " + e.nombre }),
+    $("#rioBox").replaceChildren(...[
+      el("h2", { class: "section-title", style: "margin-top:0", text: `Río ${this.rio(e)} en ${e.nombre}` }),
       el("div", { class: "gauge" }, this.gauge(e, pk, rec), el("div", {},
         el("div", { class: "lvl", text: fmtM(e.nivel) }),
         el("span", { class: "pill", style: "--c:" + c[1], text: c[0] }),
@@ -1646,10 +1742,10 @@ const Rio = {
       pr ? el("p", { class: "press" }, el("strong", { text: `Dato más nuevo: ${fmtM(pr.nivel)}` }), ` a las ${pr.hora} del ${isoDay(pr.fecha)}, según `, link(pr.url, pr.fuente), ".") : null,
       pk ? el("p", {}, el("strong", { text: `Pico más probable: ${pk.v[1].toFixed(1).replace(".", ",")} m` }), ` (entre ${pk.v[0].toFixed(1).replace(".", ",")} y ${pk.v[2].toFixed(1).replace(".", ",")} m) del ${isoDay(pk.p.desde)} al ${isoDay(pk.p.hasta)}. Previsión del ${isoDay(pk.p.emitido)}, `, link(pk.p.url, pk.p.fuente), ".") : null,
       e.serie.length > 2 ? this.chart(e) : null,
-      e.serie.length > 2 ? el("details", {}, el("summary", { text: "Ver los datos en tabla" }), el("table", {}, el("tr", {}, el("th", { text: "Día" }), el("th", { text: "Nivel" })), ...[...e.serie].reverse().map(([d, v]) => el("tr", {}, el("td", { text: isoDay(d) }), el("td", { class: "num", text: fmtM(v) }))))) : null);
-    $("#rioList").replaceChildren(...E.map((x) => el("button", { type: "button", class: "st-row", "aria-pressed": String(x.id === e.id), onclick: () => { this.select(x.id); if (map) map.setView([x.lat, x.lng], Math.max(map.getZoom(), 9)); } },
+      e.serie.length > 2 ? el("details", {}, el("summary", { text: "Ver los datos en tabla" }), el("table", {}, el("tr", {}, el("th", { text: "Día" }), el("th", { text: "Nivel" })), ...[...e.serie].reverse().map(([d, v]) => el("tr", {}, el("td", { text: isoDay(d) }), el("td", { class: "num", text: fmtM(v) }))))) : null].filter(Boolean));
+    $("#rioList").replaceChildren(...E.flatMap((x, i) => [i === 0 || this.rio(E[i - 1]) !== this.rio(x) ? el("h3", { class: "sub-title", text: "Río " + this.rio(x) }) : null, el("button", { type: "button", class: "st-row", "aria-pressed": String(x.id === e.id), onclick: () => { this.select(x.id); if (map) map.setView([x.lat, x.lng], Math.max(map.getZoom(), 9)); } },
       el("span", {}, x.nombre, el("small", {}, el("span", { class: "pill", style: "padding:0;background:none;font-size:inherit;font-weight:400;--c:" + this.cat(x)[1], text: this.cat(x)[0] }))),
-      el("b", { text: fmtM(x.nivel) }), el("span", { class: "ch", text: x.cambioCm > 0 ? `sube ${x.cambioCm} cm` : x.cambioCm < 0 ? `baja ${-x.cambioCm} cm` : "igual" }))));
+      el("b", { text: fmtM(x.nivel) }), el("span", { class: "ch", text: x.cambioCm > 0 ? `sube ${x.cambioCm} cm` : x.cambioCm < 0 ? `baja ${-x.cambioCm} cm` : "igual" }))]).filter(Boolean));
     $("#rioSrc").replaceChildren("Cada regla tiene su propio cero, así que los metros no se comparan entre ciudades. Fuente: ", link(this.data.fuente, "DMH, estaciones convencionales"), `, leído ${ago(Date.parse(this.data.leido))}${this.data.copia ? " (la DMH no respondió en el último intento)" : ""}.`);
   },
   select(id) { this.sel = id; this.render(); $("#body").scrollTop = 0; },
@@ -1666,7 +1762,7 @@ const Rio = {
     s.push(["rect", { x: 14, y: wy, width: 60, height: top + H - wy, fill: "var(--accent)", opacity: 0.22 }], ["rect", { x: 20, y: top, width: 26, height: H, rx: 2, fill: "#fdfdfb", stroke: "var(--line-strong)" }]);
     for (let v = lo; v < hi; v++) {
       for (let k = 0; k < 10; k += 2) s.push(["rect", { x: k % 4 === 0 ? 21 : 33, y: y(v + (k + 1) / 10), width: 12, height: H / (hi - lo) / 10, fill: v % 2 ? "#b3261e" : "#1d2a30" }]);
-      s.push(["text", { x: 10, y: y(v) + 4, "font-size": 12, "text-anchor": "end", fill: "var(--muted)" }, String(v)]);
+      if (hi - lo < 13 || v % 2 === 0) s.push(["text", { x: 10, y: y(v) + 4, "font-size": 12, "text-anchor": "end", fill: "var(--muted)" }, String(v)]);
     }
     s.push(["path", { d: `M14 ${wy}q7.5-4 15 0t15 0 15 0 15 0`, fill: "none", stroke: "var(--accent)", "stroke-width": 3 }]);
     // Etiquetas a la derecha, separadas para que no se pisen.
@@ -1676,7 +1772,7 @@ const Rio = {
     refs.forEach(([v, t, col], i) => {
       s.push(["path", { d: `M46 ${y(v)}H68L78 ${pos[i]}H82`, fill: "none", stroke: col, "stroke-width": 1.8 }], ["text", { x: 85, y: pos[i] - 1, "font-size": 12, fill: "var(--fg)" }, t], ["text", { x: 85, y: pos[i] + 11, "font-size": 12, "font-weight": 600, fill: "var(--fg)" }, fmtM(v)]);
     });
-    return svg({ viewBox: "0 0 156 230", role: "img", "aria-label": `Regla: ${fmtM(e.nivel)}. ` + refs.map((r) => `${r[1]}: ${fmtM(r[0])}`).join(". ") }, s);
+    return svg({ viewBox: hi > 10 ? "-7 0 163 230" : "0 0 156 230", role: "img", "aria-label": `Regla: ${fmtM(e.nivel)}. ` + refs.map((r) => `${r[1]}: ${fmtM(r[0])}`).join(". ") }, s);
   },
 
   /** Línea de 15 días con lectura al pasar el dedo o el mouse. */
@@ -1704,7 +1800,7 @@ const Rio = {
     layers.river.clearLayers();
     for (const e of this.data.estaciones) {
       const c = this.cat(e), dark = e.categoria === "vigilancia" || e.categoria === "advertencia";
-      const mk = L.marker([e.lat, e.lng], { zIndexOffset: 400 + (e.id === "asuncion" ? 200 : 0), title: `${e.nombre}: ${fmtM(e.nivel)}, ${c[0]}`, alt: `Río en ${e.nombre}: ${fmtM(e.nivel)}, ${c[0]}`,
+      const mk = L.marker([e.lat, e.lng], { zIndexOffset: 400 + (e.id === "asuncion" ? 200 : 0), title: `Río ${this.rio(e)} en ${e.nombre}: ${fmtM(e.nivel)}, ${c[0]}`, alt: `Río ${this.rio(e)} en ${e.nombre}: ${fmtM(e.nivel)}, ${c[0]}`,
         icon: L.divIcon({ className: "", html: `<div class="mk-river${dark ? " dark" : ""}" style="--c:${e.categoria ? c[1] : "#4a616a"}">${e.nivel.toFixed(2).replace(".", ",")}</div>`, iconSize: [52, 24], iconAnchor: [54, 12] }) })
         .on("click", () => { this.select(e.id); openTab("tab-rio"); });
       mk._rio = e.id; mk.addTo(layers.river);
@@ -1723,20 +1819,29 @@ const link = (href, text) => (/^https:\/\//.test(href || "") ? el("a", { href, t
 const Zonas = {
   data: null,
   calles() { return (this.data && this.data.calles) || []; },
+  days(x) { return Math.floor((Date.now() - Date.parse(x.fecha + "T12:00:00-03:00")) / 864e5); },
+  /** Sin noticias hace días: no se borra (podría seguir cortada), pero deja de darse por segura. */
+  old(c) { return this.days(c) > CONFIG.CORTE_VENCE_DIAS; },
+  estado(c) { return this.old(c) ? "Sin confirmar" : ESTADO[c.estado] || c.estado; },
   async load() {
     try { this.data = await fetchJson(CONFIG.CRECIDA_URL); this.render(); this.renderMap(); Rio.render(); Situation.check(); }
     catch (e) { console.warn("Zonas afectadas no disponibles:", e); if (!this.data) $("#zonasSay").textContent = "No se pudieron cargar las zonas afectadas. Se reintenta más tarde."; }
   },
   meta(x) {
-    const days = Math.floor((Date.now() - Date.parse(x.fecha + "T12:00:00-03:00")) / 864e5);
+    const days = this.days(x);
     return el("p", { class: "src" }, `Dato del ${isoDay(x.fecha)}, `, link(x.url, x.fuente), "." + (days > 3 ? " Pudo haber cambiado." : ""));
   },
   render() {
     const d = this.data, r = d.resumen, by = (a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
     $("#zonasSay").replaceChildren(el("strong", { text: r.familias.toLocaleString("es-PY") + " familias afectadas" }), ` en el país al ${isoDay(r.fecha)}, según `, link(r.url, r.fuente), ".");
     const ver = (x, p, z) => (p ? el("button", { type: "button", class: "btn quiet", "aria-label": "Ver " + x.nombre + " en el mapa", onclick: () => goTo(p[0], p[1], z) }, "Ver") : null);
-    $("#callesList").replaceChildren(...[...d.calles].sort(by).map((c) => el("li", {}, el("div", { class: "li-main" }, el("strong", { text: c.nombre }), el("p", {}, el("span", { class: "tag" + (c.estado === "cerrada" || c.estado === "inundada" ? " hot" : ""), text: ESTADO[c.estado] || c.estado }), " " + c.ciudad), el("p", { text: c.detalle }), this.meta(c)),
-      ver(c, c.punto || (c.linea && c.linea[Math.floor(c.linea.length / 2)]), c.linea ? 15 : 12))));
+    const calle = (c) => el("li", {}, el("div", { class: "li-main" }, el("strong", { text: c.nombre }),
+      el("p", {}, el("span", { class: "tag" + (!this.old(c) && (c.estado === "cerrada" || c.estado === "inundada") ? " hot" : ""), text: this.estado(c) }), " " + c.ciudad),
+      el("p", { text: this.old(c) ? `El ${isoDay(c.fecha)} figuraba como «${(ESTADO[c.estado] || c.estado).toLowerCase()}». ${c.detalle}` : c.detalle }), this.meta(c)),
+      ver(c, c.punto || (c.linea && c.linea[Math.floor(c.linea.length / 2)]), c.linea ? 15 : 12));
+    const sorted = [...d.calles].sort(by), viejas = sorted.filter((c) => this.old(c));
+    $("#callesList").replaceChildren(...sorted.filter((c) => !this.old(c)).map(calle),
+      ...(viejas.length ? [el("li", { class: "zone" }, el("h3", { class: "sub-title", text: "Sin confirmar" }), el("p", { class: "muted", text: `Hace más de ${CONFIG.CORTE_VENCE_DIAS} días que no hay datos nuevos. Pueden seguir cortadas: averiguá antes de ir.` })), ...viejas.map(calle)] : []));
     $("#lugaresList").replaceChildren(...[...d.lugares].sort((a, b) => b.gravedad - a.gravedad || by(a, b)).map((c) => el("li", {}, el("div", { class: "li-main" }, el("strong", { text: c.nombre === c.zona ? c.nombre : `${c.nombre}, ${c.zona}` }), el("p", { text: c.detalle }), this.meta(c)), ver(c, c.lat ? [c.lat, c.lng] : null, 13))));
     const f = Object.entries(d.departamentos.familias).sort((a, b) => b[1] - a[1]), mx = f[0][1];
     $("#famBox").replaceChildren(el("h3", { class: "section-title", style: "margin-top:12px", text: "Familias afectadas por zona" }),
@@ -1750,12 +1855,88 @@ const Zonas = {
     const near = map.getZoom() >= 11, mid = map.getZoom() >= 7.5;
     for (const c of this.data.calles) {
       const p = c.punto || (c.linea && c.linea[Math.floor(c.linea.length / 2)]); if (!p) continue;
-      if (c.linea && near) L.polyline(c.linea, { color: "#fff", weight: 10, opacity: 0.9, interactive: false }).addTo(layers.roads), L.polyline(c.linea, { color: "#c0272d", weight: 6, dashArray: c.aprox ? "10 8" : null }).bindPopup(pop(c, ESTADO[c.estado])).addTo(layers.roads);
-      if (near || (mid && c.punto)) L.marker(p, { icon: markerIcon("road"), title: c.nombre, alt: "Corte: " + c.nombre }).bindPopup(pop(c, ESTADO[c.estado])).addTo(layers.roads);
+      if (c.linea && near) L.polyline(c.linea, { color: "#fff", weight: 10, opacity: 0.9, interactive: false }).addTo(layers.roads), L.polyline(c.linea, { color: this.old(c) ? "#5b6b72" : "#c0272d", weight: 6, dashArray: c.aprox ? "10 8" : null }).bindPopup(pop(c, this.estado(c))).addTo(layers.roads);
+      if (near || (mid && c.punto)) L.marker(p, { icon: markerIcon(this.old(c) ? "road old" : "road"), title: c.nombre, alt: "Corte: " + c.nombre }).bindPopup(pop(c, this.estado(c))).addTo(layers.roads);
     }
     for (const c of this.data.lugares) {
       if (!c.lat || (c.zona === "Asunción" && !near)) continue;
       L.marker([c.lat, c.lng], { icon: markerIcon("place"), title: c.nombre, alt: "Zona afectada: " + c.nombre }).bindPopup(pop(c)).addTo(layers.places);
+    }
+    Auto.renderMap();
+  },
+};
+
+/* =====================================================================
+   DATOS AUTOMÁTICOS DE LA CRECIDA
+   ---------------------------------------------------------------------
+   Los arma GitHub Actions, sin que nadie los cargue:
+   - inundacion.json: km² de agua desbordada a menos de 3 km de cada ciudad,
+     medidos en la misma capa de la NASA que se ve en violeta. No dice qué
+     calles, no ve bajo las nubes y puede confundir arrozales con inundación.
+   - noticias.json: titulares recientes que nombran la crecida o raudales.
+     Es una búsqueda por palabras: nadie los verificó y no cambian el estado
+     de ninguna calle.
+   Los vados (datos/vados.json) salen de OpenStreetMap y no cambian solos.
+   ===================================================================== */
+const Auto = {
+  sat: null, news: null, vados: [],
+  async load() {
+    await Promise.allSettled([this.loadSat(), this.loadNews(), this.vados.length ? null : this.loadVados()]);
+    this.renderSat(); Zonas.renderMap(); // las filas de ciudades muestran también su titular
+  },
+  async loadSat() {
+    try { const d = await fetchJson(CONFIG.SAT_URL); if (!d.ok) throw new Error(d.error || "sin datos"); this.sat = d; }
+    catch (e) { console.warn("Agua cerca de las ciudades no disponible:", e); }
+  },
+  async loadNews() {
+    try { const d = await fetchJson(CONFIG.NEWS_URL); if (!d.ok) throw new Error("sin datos"); this.news = d; }
+    catch (e) { console.warn("Noticias no disponibles:", e); }
+    this.renderNews();
+  },
+  async loadVados() {
+    try { this.vados = (await fetchJson(CONFIG.VADOS_URL, 0)).vados; } catch (e) { console.warn("Vados no disponibles:", e); return; }
+    if (!map) return;
+    for (const [lat, lng, name] of this.vados) {
+      L.marker([lat, lng], { icon: markerIcon("ford"), title: name ? "Vado en " + name : "Vado", alt: "Vado" + (name ? " en " + name : "") })
+        .bindPopup(() => el("div", {}, el("strong", { text: name ? "Vado en " + name : "Vado" }), el("div", { text: "Acá el camino cruza un arroyo sin puente. Con lluvia puede crecer de golpe: no cruces." }), el("div", { class: "muted", text: "Fuente: OpenStreetMap" }))).addTo(layers.fords);
+    }
+  },
+  newsOf(city) { return this.news ? this.news.items.filter((n) => n.ciudad === city) : []; },
+  newsLink(n) { return el("span", { class: "news" }, link(n.url, n.titulo), el("span", { class: "src", text: ` ${n.medio}, ${ago(Date.parse(n.fecha))}` })); },
+  km2(v) { return String(v).replace(".", ",") + " km²"; },
+  renderSat() {
+    const d = this.sat, box = $("#satBox");
+    if (!d) { box.replaceChildren(el("p", { class: "muted", text: "No se pudieron leer los datos del satélite. La capa violeta del mapa puede seguir funcionando." })); return; }
+    const row = (c) => { const n = this.newsOf(c.nombre)[0];
+      return el("li", {}, el("div", { class: "li-main" }, el("strong", { text: `${c.nombre}, ${c.depto}` }), el("p", { text: `${this.km2(c.km2)} de agua desbordada a menos de ${d.radioKm} km${c.nubes >= 25 ? `. Puede haber más: las nubes tapan el ${c.nubes} %` : ""}.` }), n ? this.newsLink(n) : null),
+        el("button", { type: "button", class: "btn quiet", "aria-label": "Ver " + c.nombre + " en el mapa", onclick: () => { LayerPrefs.on("flood") || LayerPrefs.set("flood", true); goTo(c.lat, c.lng, 12); } }, "Ver")); };
+    const old = (Date.now() - Date.parse(d.leido)) / 864e5 > 2, top = d.conAgua.slice(0, 8), rest = d.conAgua.slice(8);
+    box.replaceChildren(
+      el("p", { class: "muted", text: `${d.conAgua.length} de ${d.revisadas} ciudades tienen agua desbordada cerca, según el satélite. No significa que la ciudad esté inundada, y no distingue calles.` }),
+      old ? el("p", { class: "notice", text: `Estos datos son del ${fmtDay(Date.parse(d.leido))}: no se pudieron actualizar.` }) : "",
+      el("ul", { class: "list" }, ...top.map(row)),
+      rest.length ? el("details", {}, el("summary", { text: `Ver las otras ${rest.length}` }), el("ul", { class: "list" }, ...rest.map(row))) : "",
+      d.sinVer.length ? el("details", {}, el("summary", { text: `Sin datos por nubes (${d.sinVer.length})` }), el("p", { class: "muted", text: d.sinVer.join(", ") + "." })) : "",
+      el("p", { class: "src" }, "Fuente: ", link(d.fuente, "NASA, satélite VIIRS"), `. Imágenes de los últimos 9 días, revisadas ${ago(Date.parse(d.leido))}.`));
+  },
+  renderNews() {
+    const d = this.news, box = $("#newsBox");
+    if (!d) { box.replaceChildren(el("p", { class: "muted", text: "No se pudieron leer las noticias. Se reintenta más tarde." })); return; }
+    const li = (n) => el("li", {}, el("div", { class: "li-main" }, link(n.url, n.titulo), el("p", { class: "src", text: [n.medio, n.ciudad, ago(Date.parse(n.fecha))].filter(Boolean).join(", ") })));
+    const top = d.items.slice(0, 15), rest = d.items.slice(15);
+    box.replaceChildren(
+      el("p", { class: "muted", text: `Titulares de los últimos ${d.dias} días sobre la crecida y los raudales. Se eligen solos, por palabras: la app no los verifica.` }),
+      d.items.length ? el("ul", { class: "list" }, ...top.map(li)) : el("div", { class: "empty" }, el("p", { text: "No hay titulares recientes sobre inundaciones." })),
+      rest.length ? el("details", {}, el("summary", { text: `Ver ${rest.length} más` }), el("ul", { class: "list" }, ...rest.map(li))) : "",
+      el("p", { class: "src", text: `Medios revisados: ${d.medios.join(", ")}${d.fallas.length ? ` (sin respuesta: ${d.fallas.join(", ")})` : ""}. Actualizado ${ago(Date.parse(d.leido))}.` }));
+  },
+  /** Ciudades que detectó el satélite y que no están ya en la lista de la prensa. */
+  renderMap() {
+    if (!map || !this.sat || !Zonas.data) return;
+    for (const c of this.sat.conAgua) {
+      if (Zonas.data.lugares.some((l) => l.lat && haversine(l.lat, l.lng, c.lat, c.lng) < 4000)) continue;
+      const n = this.newsOf(c.nombre)[0], t = `${c.nombre}: agua desbordada cerca`;
+      L.marker([c.lat, c.lng], { icon: markerIcon("place auto"), title: t, alt: t }).bindPopup(() => el("div", {}, el("strong", { text: c.nombre }), el("div", { text: `${this.km2(c.km2)} de agua desbordada a menos de ${this.sat.radioKm} km, según el satélite. No indica si la ciudad está inundada.` }), n ? this.newsLink(n) : null)).addTo(layers.places);
     }
   },
 };
@@ -2230,16 +2411,20 @@ const Official = {
 
   /**
    * Aviso vigente de la DMH. La página de avisos no permite que otra web la
-   * lea (sin CORS), así que GitHub Actions la lee cada ~30 min y publica
-   * aviso.json junto a la app (herramientas/aviso-dmh.mjs). Sin ese archivo
-   * (por ejemplo, al abrir la app en local) queda sólo el botón al sitio.
+   * lea (sin CORS). La lee una función de Supabase cada 10 min
+   * (supabase/functions/aviso-dmh) y, de respaldo, GitHub Actions (aviso.json).
+   * Si no hay ninguna de las dos queda sólo el botón al sitio.
    */
   async loadAviso() {
     const body = $("#avisoBody"), card = $("#avisoCard"), title = $("#avisoTitle");
     this.hot.aviso = 0;
     try {
-      const a = await fetchJson(CONFIG.AVISO_URL, 0);
-      if (!a || !a.ok) throw new Error((a && a.error) || "sin datos");
+      // Dos lecturas del mismo aviso: Supabase (cada 10 min) y GitHub (respaldo). Vale la más nueva.
+      const got = await Promise.allSettled([
+        fetchJson(CONFIG.SUPABASE_URL + "/rest/v1/aviso_dmh?select=datos", 0, { apikey: CONFIG.SUPABASE_KEY }).then((r) => r[0] && r[0].datos),
+        fetchJson(CONFIG.AVISO_URL, 0)]);
+      const a = got.map((g) => g.value).filter((x) => x && x.ok).sort((x, y) => Date.parse(y.leido) - Date.parse(x.leido))[0];
+      if (!a) throw new Error("sin datos");
       const t = Date.parse(a.emitido);
       const fresh = Number.isFinite(t) && Date.now() - t < CONFIG.AVISO_MAX_AGE_H * 3600e3;
       const leido = Date.parse(a.leido);
@@ -2257,7 +2442,9 @@ const Official = {
         .filter(([, v]) => v).flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]);
       const nodes = [el("p", { class: "lead", text: a.titulo }), a.descripcion ? el("p", { style: "margin:0", text: a.descripcion }) : null, el("dl", {}, ...rows)];
       if (fresh) {
-        if (a.afectaGranAsuncion) nodes.unshift(el("span", { class: "tag hot", text: "Incluye Gran Asunción" }));
+        const dep = Geo.pos && departmentAt(Geo.pos.lat, Geo.pos.lng), plain = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/pte\./gi, "presidente").toLowerCase();
+        if (dep && plain(a.departamentos || "").includes(plain(dep))) nodes.unshift(el("span", { class: "tag hot", text: "Nombra a tu departamento: " + dep }));
+        else if (!dep && a.afectaGranAsuncion) nodes.unshift(el("span", { class: "tag hot", text: "Incluye Gran Asunción" }));
         this.hot.aviso = 1;
       }
       body.replaceChildren(...nodes, stamp);
@@ -2302,7 +2489,7 @@ const Version = {
     this.check();
     setInterval(() => this.check(), CONFIG.VERSION_CHECK_MS);
     // Al volver a la app (celular desbloqueado, pestaña de nuevo al frente).
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { this.check(); if (Date.now() - (Official.lastRefresh || 0) > 5 * 60e3) Official.refresh(); Rio.load(); Zonas.load(); } });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { this.check(); if (Date.now() - (Official.lastRefresh || 0) > 5 * 60e3) Official.refresh(); Rio.load(); Zonas.load(); Auto.load(); } });
   },
 };
 
@@ -2344,6 +2531,7 @@ function initTabs() {
   const segs = [...document.querySelectorAll("[data-z]")];
   segs.forEach((b) => b.addEventListener("click", () => {
     segs.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    b.parentElement.scrollTo({ left: b.offsetLeft - b.parentElement.offsetLeft - 40 });
     document.querySelectorAll("[data-zp]").forEach((p) => { p.hidden = p.dataset.zp !== b.dataset.z; });
   }));
 }
@@ -2475,13 +2663,13 @@ function initManifest() {
   renderCriticalPoints();
   Reports.render();
   Radar.refresh();
-  Rio.load(); Zonas.load(); Weather.init();
+  Rio.load(); Zonas.load(); Auto.load(); Weather.init();
   Official.refresh();
   ReportStore.onChange((ev) => Reports.onStoreChange(ev));
   ReportStore.init();
   Version.init();
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
-  setInterval(() => { Official.refresh(); Rio.load(); Zonas.load(); }, CONFIG.OFFICIAL_REFRESH_MS);
+  setInterval(() => { Official.refresh(); Rio.load(); Zonas.load(); Auto.load(); }, CONFIG.OFFICIAL_REFRESH_MS);
   setInterval(() => Situation.check(), CONFIG.PROXIMITY_CHECK_MS);
   setInterval(() => { Reports.render(); if (!Radar.playing) Radar.show(Radar.index); }, 60 * 1000); // «hace X min» y vencimientos
 })();

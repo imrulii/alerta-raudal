@@ -1,4 +1,4 @@
-// Lee los niveles del río Paraguay publicados por la DMH y los guarda como JSON.
+// Lee los niveles de los ríos (Paraguay, Paraná, Pilcomayo y Tebicuary) publicados por la DMH y los guarda como JSON.
 // Lo corre GitHub Actions junto con aviso-dmh.mjs (la DMH no permite que otra
 // web lea estas páginas desde el navegador).
 //
@@ -36,6 +36,21 @@ const EST = {
   2000086254: { id: "alberdi", nombre: "Alberdi", lat: -26.18541, lng: -58.14249, u: [6.52, 7.05, 9.25] },
   2000086255: { id: "pilar", nombre: "Pilar", lat: -26.85826, lng: -58.30343, u: [5.82, 6.25, 8.25] },
   2000086252: { id: "humaita", nombre: "Humaitá", lat: -27.06931, lng: -58.50747, u: null },
+  // Los demás ríos (26/12/2026). La DMH no publica en texto sus umbrales ni su
+  // categoría: van sin categoría. Coordenadas de la localidad en OpenStreetMap.
+  2000086210: { id: "salto-guaira", nombre: "Salto del Guairá", rio: "Paraná", lat: -24.06166, lng: -54.30564, u: null },
+  2000086248: { id: "ciudad-del-este", nombre: "Ciudad del Este", rio: "Paraná", lat: -25.51690, lng: -54.61686, u: null },
+  2000086209: { id: "puerto-tigre", nombre: "Puerto Tigre", rio: "Paraná", lat: -26.82096, lng: -55.07447, u: null },
+  2000086297: { id: "encarnacion", nombre: "Encarnación", rio: "Paraná", lat: -27.33761, lng: -55.86695, u: null },
+  2000086295: { id: "san-cosme", nombre: "San Cosme y Damián", rio: "Paraná", lat: -27.31595, lng: -56.33127, u: null },
+  2000086261: { id: "ayolas", nombre: "Ayolas", rio: "Paraná", lat: -27.38987, lng: -56.84472, u: null },
+  2000086264: { id: "coratei", nombre: "Corateí", rio: "Paraná", lat: -27.41863, lng: -56.96475, u: null },
+  2000086263: { id: "panchito-lopez", nombre: "Panchito López", rio: "Paraná", lat: -27.38761, lng: -57.28709, u: null },
+  2000086253: { id: "cerrito", nombre: "Cerrito", rio: "Paraná", lat: -27.33937, lng: -57.63977, u: null },
+  2000086288: { id: "ita-cora", nombre: "Itá Corá", rio: "Paraná", lat: -27.23425, lng: -58.21309, u: null },
+  2000086258: { id: "paso-de-patria", nombre: "Paso de Patria", rio: "Paraná", lat: -27.24275, lng: -58.54170, u: null },
+  2000086067: { id: "pozo-hondo", nombre: "Pozo Hondo", rio: "Pilcomayo", lat: -22.37083, lng: -62.51630, u: null },
+  2000086262: { id: "villa-florida", nombre: "Villa Florida", rio: "Tebicuary", lat: -26.40843, lng: -57.12521, u: null },
 };
 
 const get = async (u) => {
@@ -90,7 +105,8 @@ function porUmbral(u, n) {
 
 let data;
 try {
-  const filas = tabla(await get(BASE + "nivel-rio/indexconvencional.php")).filter((f) => f.nivel !== null && f.fecha);
+  // Las reglas sin leer hace más de 15 días quedan afuera.
+  const filas = tabla(await get(BASE + "nivel-rio/indexconvencional.php")).filter((f) => f.nivel !== null && f.fecha && Date.now() - Date.parse(f.fecha) < 15 * 864e5);
   if (!filas.some((f) => EST[f.code].id === "asuncion")) throw new Error("la tabla no trae Asunción");
   let ofi = null;
   try { ofi = await categorias(); } catch (e) { console.error("Categorías oficiales no leídas:", e.message); }
@@ -103,10 +119,12 @@ try {
       serie = v.categories.map((d, i) => [iso(d), num(v.data[i])]).filter((x) => x[0] && x[1] !== null);
     } catch (err) { console.error("Serie no leída:", e.nombre, err.message); }
     const oficial = ofi && ofi.fecha === f.fecha ? ofi.cat[e.id] : null;
-    return { id: e.id, nombre: e.nombre, lat: e.lat, lng: e.lng, fecha: f.fecha, nivel: f.nivel, cambioCm: f.cambioCm,
+    return { id: e.id, nombre: e.nombre, rio: e.rio || "Paraguay", lat: e.lat, lng: e.lng, fecha: f.fecha, nivel: f.nivel, cambioCm: f.cambioCm,
       min: f.min, max: f.max, umbrales: e.u, categoria: oficial || porUmbral(e.u, f.nivel), categoriaOficial: !!oficial, serie };
   }));
-  estaciones.sort((a, b) => b.lat - a.lat); // de norte a sur, como corre el río
+  // Río por río, aguas abajo: el Paraguay corre de norte a sur y el Paraná, de este a oeste.
+  const RIOS = ["Paraguay", "Paraná", "Tebicuary", "Pilcomayo"];
+  estaciones.sort((a, b) => RIOS.indexOf(a.rio) - RIOS.indexOf(b.rio) || (a.rio === "Paraná" ? b.lng - a.lng : b.lat - a.lat));
   data = { ok: true, estaciones, publicacion: ofi && ofi.url };
 } catch (e) {
   console.error("Río no leído:", e.message);
