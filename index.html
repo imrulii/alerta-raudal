@@ -485,7 +485,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
           <div class="size-ctl" role="group" aria-label="Tamaño del texto">
             <button type="button" class="btn quiet" id="sizeDown" aria-label="Achicar">A−</button><output id="sizeVal" aria-live="polite"></output><button type="button" class="btn quiet" id="sizeUp" aria-label="Agrandar">A+</button>
           </div>
-          <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. El clima se pide con tu zona redondeada a unos 11 km. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos); como cualquier servidor, Supabase registra la dirección IP de la conexión.</p>
+          <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. El clima se pide con tu zona redondeada a unos 11 km. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos); como cualquier servidor, Supabase registra la dirección IP de la conexión. La app cuenta visitas y secciones abiertas sólo como totales por hora, sin identificarte.</p>
           <p class="privacy">Fuentes: mapa © colaboradores de OpenStreetMap; radar RainViewer; clima Open-Meteo (modelos ECMWF, GFS e ICON); inundación por satélite NASA (VIIRS); río, avisos y pronóstico de la DMH; límites geoBoundaries.</p>
         </div>
       </div>
@@ -2494,6 +2494,59 @@ const Version = {
 };
 
 /* =====================================================================
+   Uso — contador anónimo de visitas
+   Suma 1 a un total por hora en Supabase (contar_uso en supabase/esquema.sql).
+   No manda identificador, ubicación ni texto: sólo «visita» o la sección que se
+   abrió y, en la primera visita del día, el tipo de equipo. «Es la primera de
+   hoy» lo decide el propio celular con una fecha guardada acá.
+   Sólo cuenta en la web publicada; si falla, la app sigue igual.
+   ===================================================================== */
+const Uso = {
+  KEY: "raudalesAlertaPY.uso", PAUSA_MS: 30 * 60e3, vistas: new Set(), last: 0,
+  activo: () => location.hostname === "imrulii.github.io" && !/Headless/.test(navigator.userAgent) && !navigator.webdriver,
+  equipo() {
+    const u = navigator.userAgent;
+    return /iPhone|iPad|iPod/.test(u) ? "iphone" : /Android/.test(u) ? "android" : /Windows|Macintosh|Linux|CrOS/.test(u) ? "computadora" : "otro";
+  },
+  async sumar(que, equipo) {
+    if (!this.activo()) return false;
+    try {
+      const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/rpc/contar_uso", {
+        method: "POST", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer",
+        headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(equipo ? { p_que: que, p_equipo: equipo } : { p_que: que }),
+      });
+      return r.ok;
+    } catch (e) { return false; }
+  },
+  /** Una visita: abrir la app, o volver a ella después de 30 min. */
+  async visita() {
+    const now = Date.now();
+    let g = {};
+    try { g = JSON.parse(localStorage.getItem(this.KEY)) || {}; } catch (e) {}
+    const last = Math.max(this.last, +g.t || 0);
+    this.last = now;
+    if (now - last < this.PAUSA_MS && now >= last) { this.guardar({ ...g, t: now }); return; }
+    this.vistas.clear();
+    const hoy = new Date(now).toLocaleDateString("sv");
+    this.guardar({ ...g, t: now });
+    const ok = await this.sumar("visita", g.dia === hoy ? null : this.equipo());
+    if (ok) this.guardar({ t: now, dia: hoy });
+  },
+  /** Cada sección cuenta una vez por visita. */
+  seccion(tab) {
+    const que = tab.replace("tab-", "");
+    if (this.vistas.has(que)) return;
+    this.vistas.add(que); this.sumar(que);
+  },
+  guardar(g) { try { localStorage.setItem(this.KEY, JSON.stringify(g)); } catch (e) {} },
+  init() {
+    this.visita();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") this.visita(); else { this.last = Date.now(); } });
+  },
+};
+
+/* =====================================================================
    UI — pestañas, panel, menú oculto y eventos
    ===================================================================== */
 function renderDistances() {
@@ -2517,6 +2570,7 @@ function openTab(id) {
   }
   if (document.body.classList.contains("solo")) setSolo(false);
   setPanel(true); toggleLayersBox(false); $("#body").scrollTop = 0;
+  Uso.seccion(id);
 }
 function initTabs() {
   const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
@@ -2668,6 +2722,7 @@ function initManifest() {
   ReportStore.onChange((ev) => Reports.onStoreChange(ev));
   ReportStore.init();
   Version.init();
+  Uso.init();
   setInterval(() => Radar.refresh(), CONFIG.RADAR_REFRESH_MS);
   setInterval(() => { Official.refresh(); Rio.load(); Zonas.load(); Auto.load(); }, CONFIG.OFFICIAL_REFRESH_MS);
   setInterval(() => Situation.check(), CONFIG.PROXIMITY_CHECK_MS);

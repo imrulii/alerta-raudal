@@ -33,6 +33,10 @@ node herramientas/serve.mjs . 8765
 | Aviso de la DMH | Función de Supabase (`supabase/functions/aviso-dmh`), con respaldo en GitHub Actions | Cada 10 min |
 | Pronóstico y publicaciones oficiales | DMH y SEN | Cada 15 min |
 
+### Tráfico
+
+La app suma visitas, tipo de equipo y secciones abiertas como totales por hora, sin identificador, IP ni ubicación. Sólo cuenta en la web publicada. El público no puede leerlo: se ve en el panel de Supabase, SQL Editor, con `select * from trafico_diario;`. Los números son aproximados: cualquiera podría inflarlos, con un tope de 600 por minuto.
+
 ## Actualizar calles y zonas afectadas
 
 Editar `datos/crecida.json` y abrir un pull request. Cada ítem necesita `fecha`, `fuente` y `url`; las coordenadas salen de OpenStreetMap (`"aprox": true` si el tramo no es exacto). Después de 5 días sin una fecha más nueva, un corte pasa solo a «sin confirmar» (gris en el mapa). No se borra solo, porque la calle podría seguir cortada: al bajar el agua hay que quitarlo a mano.

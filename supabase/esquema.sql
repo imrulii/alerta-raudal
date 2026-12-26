@@ -215,3 +215,80 @@ select cron.schedule('leer-aviso-dmh', '*/10 * * * *',
       headers := '{"Content-Type":"application/json","x-region":"us-west-1"}'::jsonb, timeout_milliseconds := 45000)$$);
 select cron.schedule('borrar-historial-cron', '15 4 * * *',
   $$delete from cron.job_run_details where end_time < now() - interval '3 days'$$);
+
+-- ---------------------------------------------------------------------------
+-- 26/12/2026 — Contador anónimo de uso (migración trafico_anonimo)
+-- * Sólo totales por hora: sin identificador, IP ni ubicación.
+-- * El público no lee nada; suma únicamente con contar_uso(), que acepta una
+--   lista cerrada de palabras y hasta 600 llamadas por minuto entre todos.
+-- * Los reportes se cuentan con un trigger que nunca frena un reporte.
+-- * Para verlo: select * from trafico_diario;
+create table public.trafico (
+  dia date not null,
+  hora smallint not null check (hora between 0 and 23),
+  clave text not null check (clave in ('visita','equipo','iphone','android','computadora','otro','clima','rio','zonas','alertas','reporte')),
+  n integer not null default 0,
+  primary key (dia, hora, clave)
+);
+create table public.trafico_tope (
+  id smallint primary key default 1 check (id = 1),
+  minuto timestamptz not null default 'epoch',
+  n integer not null default 0
+);
+insert into public.trafico_tope (id) values (1);
+alter table public.trafico enable row level security;
+alter table public.trafico_tope enable row level security;
+revoke all on public.trafico, public.trafico_tope from anon, authenticated;
+
+create function public._sumar_trafico(p_clave text) returns void
+language sql set search_path = '' as $$
+  insert into public.trafico as t (dia, hora, clave, n)
+  values ((now() at time zone 'America/Asuncion')::date, extract(hour from now() at time zone 'America/Asuncion')::smallint, p_clave, 1)
+  on conflict (dia, hora, clave) do update set n = t.n + 1;
+$$;
+revoke all on function public._sumar_trafico(text) from public, anon, authenticated;
+
+create function public.contar_uso(p_que text, p_equipo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_n integer;
+begin
+  if p_que is null or p_que not in ('visita','clima','rio','zonas','alertas') then return; end if;
+  update public.trafico_tope set
+      n = case when minuto = date_trunc('minute', now()) then n + 1 else 1 end,
+      minuto = date_trunc('minute', now())
+    where id = 1 and (minuto <> date_trunc('minute', now()) or n < 600)
+    returning n into v_n;
+  if v_n is null then return; end if;
+  perform public._sumar_trafico(p_que);
+  if p_que = 'visita' and p_equipo in ('iphone','android','computadora','otro') then
+    perform public._sumar_trafico('equipo');
+    perform public._sumar_trafico(p_equipo);
+  end if;
+end $$;
+revoke all on function public.contar_uso(text, text) from public;
+grant execute on function public.contar_uso(text, text) to anon, authenticated;
+
+create function public._contar_reporte() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  begin perform public._sumar_trafico('reporte'); exception when others then null; end;
+  return new;
+end $$;
+revoke all on function public._contar_reporte() from public, anon, authenticated;
+create trigger contar_reporte after insert on public.reports for each row execute function public._contar_reporte();
+
+create view public.trafico_diario with (security_invoker = true) as
+select dia,
+  coalesce(sum(n) filter (where clave='visita'),0) as visitas,
+  coalesce(sum(n) filter (where clave='equipo'),0) as equipos_distintos,
+  coalesce(sum(n) filter (where clave='iphone'),0) as iphone,
+  coalesce(sum(n) filter (where clave='android'),0) as android,
+  coalesce(sum(n) filter (where clave='computadora'),0) as computadora,
+  coalesce(sum(n) filter (where clave='otro'),0) as otro,
+  coalesce(sum(n) filter (where clave='clima'),0) as abrieron_clima,
+  coalesce(sum(n) filter (where clave='rio'),0) as abrieron_rio,
+  coalesce(sum(n) filter (where clave='zonas'),0) as abrieron_zonas,
+  coalesce(sum(n) filter (where clave='alertas'),0) as abrieron_alertas,
+  coalesce(sum(n) filter (where clave='reporte'),0) as reportes
+from public.trafico group by dia order by dia desc;
+revoke all on public.trafico_diario from anon, authenticated;
