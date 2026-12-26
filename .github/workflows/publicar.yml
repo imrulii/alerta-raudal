@@ -2,8 +2,8 @@
 # no puede leer por sí mismo.
 #
 # - Cada vez que se mergea algo en main: publica la versión nueva.
-# - Cada 30 min: vuelve a leer el aviso vigente de la DMH (aviso.json) y
-#   consulta Supabase para que el proyecto gratuito no se pause por
+# - Cada 30 min: vuelve a leer el aviso vigente de la DMH (aviso.json) y los
+#   niveles del río Paraguay (rio.json), y consulta Supabase para que el proyecto gratuito no se pause por
 #   inactividad (se pausa tras 7 días sin uso).
 #
 # GitHub puede atrasar las tareas programadas unos minutos, y las desactiva
@@ -43,12 +43,17 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
+          cp -r datos _site/
           node herramientas/csp.mjs _site/index.html
           # La versión cambia sólo cuando cambia el código (no en cada lectura del aviso).
           printf '{"version":"%s"}\n' "$(git log -1 --format=%h -- index.html)" > _site/version.json
 
       - name: Leer el aviso vigente de la DMH
         run: node herramientas/aviso-dmh.mjs _site/aviso.json
+
+      - name: Leer los niveles del río Paraguay (DMH)
+        # Si la DMH no responde, conserva la última copia publicada.
+        run: node herramientas/rio-dmh.mjs _site/rio.json https://imrulii.github.io/alerta-raudal/rio.json
 
       - name: Mantener activo Supabase
         run: node herramientas/supabase-ping.mjs index.html
