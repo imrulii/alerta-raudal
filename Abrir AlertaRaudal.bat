@@ -19,8 +19,10 @@ echo.
 echo Cerra esta ventana para detener la app.
 echo.
 
-rem Baja el nivel del rio (en la web publicada lo hace GitHub)
+rem Baja rios, agua cerca de las ciudades y noticias (en la web publicada lo hace GitHub)
 start "" /b node "herramientas\rio-dmh.mjs" "%ROOT%\rio.json" >nul 2>nul
+start "" /b node "herramientas\inundacion-sat.mjs" "%ROOT%\inundacion.json" >nul 2>nul
+start "" /b node "herramientas\noticias.mjs" "%ROOT%\noticias.json" >nul 2>nul
 
 rem Abre el navegador un instante despues de que arranca el servidor
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Milliseconds 800; Start-Process 'http://127.0.0.1:%PORT%'"

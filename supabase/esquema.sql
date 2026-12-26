@@ -8,7 +8,7 @@
 -- * El público sólo LEE reportes vigentes. Toda escritura pasa por funciones
 --   (add_report, remove_report, vote_report) que validan y limitan.
 -- * Límites: 3 reportes por dispositivo cada 10 min; 60 en total por minuto;
---   sólo dentro de Gran Asunción y alrededores; nota de hasta 140 caracteres.
+--   sólo dentro de Paraguay (rectángulo que lo contiene); nota de hasta 140 caracteres.
 -- * Vence a las 3 h. Cada «sigue el agua» de otro dispositivo lo extiende a
 --   3 h desde ese momento (máximo 6 h desde el reporte). Con 2 «ya bajó» más
 --   que «sigue», se da por terminado.
@@ -16,8 +16,8 @@
 
 create table public.reports (
   id uuid primary key default gen_random_uuid(),
-  lat double precision not null check (lat between -26.2 and -24.8),
-  lng double precision not null check (lng between -58.2 and -56.8),
+  lat double precision not null check (lat between -27.7 and -19.2),
+  lng double precision not null check (lng between -62.75 and -54.15),
   note text not null default '' check (char_length(note) <= 140),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default now() + interval '3 hours',
@@ -64,8 +64,8 @@ begin
   if p_token is null or char_length(p_token) < 32 or char_length(p_token) > 128 then
     raise exception 'token inválido' using errcode = '22023';
   end if;
-  if p_lat is null or p_lng is null or p_lat not between -26.2 and -24.8 or p_lng not between -58.2 and -56.8 then
-    raise exception 'El punto está fuera de la zona de la app (Gran Asunción y alrededores).' using errcode = 'P0001';
+  if p_lat is null or p_lng is null or p_lat not between -27.7 and -19.2 or p_lng not between -62.75 and -54.15 then
+    raise exception 'El punto está fuera de Paraguay.' using errcode = 'P0001';
   end if;
   h := public._token_hash(p_token);
   if (select count(*) from public.report_owners o where o.token_hash = h and o.created_at > now() - interval '10 minutes') >= 3 then
@@ -170,3 +170,48 @@ end $$;
 revoke all on function public._note_problem(text) from public, anon, authenticated;
 -- add_report ahora llama a _note_problem(clean) antes de insertar
 -- (ver la versión completa en la migración filtro_notas_y_permisos).
+
+-- ---------------------------------------------------------------------------
+-- 26/12/2026 — Reportes en todo el país (migración reportes_todo_paraguay)
+-- * La zona aceptada pasa de Gran Asunción al rectángulo que contiene a
+--   Paraguay (add_report y los check de lat/lng, ya actualizados arriba).
+-- * El filtro de notas y los límites por dispositivo no cambian.
+-- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- 26/12/2026 — Aviso de la DMH cada 10 min (migraciones aviso_dmh_rapido, aviso_dmh_cron y pg_net_en_extensions)
+-- * pg_cron llama a la función supabase/functions/aviso-dmh, que lee la página
+--   de avisos y guarda el resultado en aviso_dmh (una sola fila).
+-- * El público sólo puede leer (id, datos). Escribe únicamente la función.
+-- * aviso_turno() deja pasar una lectura cada 8 min, la llame quien la llame.
+-- * x-region: desde us-west-1 la DMH respondió en todas las pruebas.
+create extension if not exists pg_net schema extensions;
+
+create table public.aviso_dmh (
+  id smallint primary key default 1 check (id = 1),
+  datos jsonb,
+  ultimo_intento timestamptz not null default 'epoch'
+);
+insert into public.aviso_dmh (id) values (1);
+alter table public.aviso_dmh enable row level security;
+revoke all on public.aviso_dmh from anon, authenticated;
+grant select (id, datos) on public.aviso_dmh to anon, authenticated;
+create policy "aviso: lectura publica" on public.aviso_dmh for select to anon, authenticated using (true);
+
+create function public.aviso_turno() returns boolean
+language sql security invoker set search_path = '' as $$
+  with t as (
+    update public.aviso_dmh set ultimo_intento = now()
+    where id = 1 and ultimo_intento < now() - interval '8 minutes'
+    returning 1)
+  select exists (select 1 from t);
+$$;
+revoke all on function public.aviso_turno() from public, anon, authenticated;
+grant execute on function public.aviso_turno() to service_role;
+grant select, update on public.aviso_dmh to service_role;
+
+select cron.schedule('leer-aviso-dmh', '*/10 * * * *',
+  $$select net.http_post('https://vimjjnkrsvthpkkvcxze.supabase.co/functions/v1/aviso-dmh',
+      headers := '{"Content-Type":"application/json","x-region":"us-west-1"}'::jsonb, timeout_milliseconds := 45000)$$);
+select cron.schedule('borrar-historial-cron', '15 4 * * *',
+  $$delete from cron.job_run_details where end_time < now() - interval '3 days'$$);

@@ -3,10 +3,12 @@
 #
 # - Cada vez que se mergea algo en main: publica la versión nueva.
 # - Cada 30 min: vuelve a leer el aviso vigente de la DMH (aviso.json) y los
-#   niveles del río Paraguay (rio.json), y consulta Supabase para que el proyecto gratuito no se pause por
-#   inactividad (se pausa tras 7 días sin uso).
+#   niveles de los ríos (rio.json), mide el agua desbordada cerca de cada ciudad
+#   (inundacion.json), junta titulares (noticias.json) y consulta Supabase para
+#   que el proyecto gratuito no se pause (se pausa tras 7 días sin uso).
 #
-# GitHub puede atrasar las tareas programadas unos minutos, y las desactiva
+# GitHub atrasa las tareas programadas (en la práctica corre cada 4 a 7 horas; por
+# eso el aviso de la DMH se lee además desde Supabase, cada 10 min), y las desactiva
 # si el repositorio pasa 60 días sin cambios (se reactivan desde Actions).
 name: Publicar
 
@@ -51,9 +53,18 @@ jobs:
       - name: Leer el aviso vigente de la DMH
         run: node herramientas/aviso-dmh.mjs _site/aviso.json
 
-      - name: Leer los niveles del río Paraguay (DMH)
+      - name: Leer los niveles de los ríos (DMH)
         # Si la DMH no responde, conserva la última copia publicada.
         run: node herramientas/rio-dmh.mjs _site/rio.json https://imrulii.github.io/alerta-raudal/rio.json
+
+      - name: Medir el agua desbordada cerca de las ciudades (NASA)
+        # Un dato que falla no frena la publicación: la app avisa que no está.
+        run: node herramientas/inundacion-sat.mjs _site/inundacion.json https://imrulii.github.io/alerta-raudal/inundacion.json
+        continue-on-error: true
+
+      - name: Juntar los titulares sobre la crecida
+        run: node herramientas/noticias.mjs _site/noticias.json https://imrulii.github.io/alerta-raudal/noticias.json
+        continue-on-error: true
 
       - name: Mantener activo Supabase
         run: node herramientas/supabase-ping.mjs index.html

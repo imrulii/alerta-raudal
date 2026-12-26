@@ -12,6 +12,8 @@ Doble clic en `Abrir AlertaRaudal.bat` (requiere Node.js), o:
 
 ```
 node herramientas/rio-dmh.mjs rio.json
+node herramientas/inundacion-sat.mjs inundacion.json
+node herramientas/noticias.mjs noticias.json
 node herramientas/serve.mjs . 8765
 ```
 
@@ -21,15 +23,19 @@ node herramientas/serve.mjs . 8765
 |---|---|---|
 | Lluvia y su movimiento | Radar de [RainViewer](https://www.rainviewer.com/). Los cuadros «Estimado» (+10 a +30 min) los calcula la app | Cada 5 min |
 | Clima y tormentas | [Open-Meteo](https://open-meteo.com/), con ECMWF, GFS e ICON por separado | Cada 30 min |
-| Nivel del río | [DMH](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php), una lectura por día, vía GitHub Actions (`rio.json`) | Al publicar |
+| Nivel de los ríos Paraguay, Paraná, Pilcomayo y Tebicuary | [DMH](https://www.meteorologia.gov.py/nivel-rio/indexconvencional.php), una lectura por día, vía GitHub Actions (`rio.json`) | Cada 4 a 7 h |
+| Agua cerca de 241 ciudades | Medida en la misma capa de la NASA, vía GitHub Actions (`inundacion.json`) | Cada 4 a 7 h; imágenes diarias |
+| Noticias de la crecida | Titulares de ABC Color, La Nación, ADN Digital, Municipalidad de Asunción y MOPC, elegidos por palabras y sin verificar (`noticias.json`) | Cada 4 a 7 h |
 | Agua desbordada | Satélite, [NASA GIBS](https://earthdata.nasa.gov/) (VIIRS, 9 días) | Diaria |
 | Calles, rutas, ciudades y picos previstos | Prensa y organismos oficiales, en `datos/crecida.json` | **A mano** |
 | Reportes | Quienes usan la app, con Supabase (`supabase/esquema.sql`) | En vivo |
-| Aviso y pronóstico oficiales | DMH y SEN | Cada 15 min |
+| Puntos críticos y vados | Prensa, municipios y OpenStreetMap | **A mano** |
+| Aviso de la DMH | Función de Supabase (`supabase/functions/aviso-dmh`), con respaldo en GitHub Actions | Cada 10 min |
+| Pronóstico y publicaciones oficiales | DMH y SEN | Cada 15 min |
 
 ## Actualizar calles y zonas afectadas
 
-Editar `datos/crecida.json` y abrir un pull request. Cada ítem necesita `fecha`, `fuente` y `url`; las coordenadas salen de OpenStreetMap (`"aprox": true` si el tramo no es exacto). Al bajar el agua hay que borrar lo que ya no corresponda: después de 3 días la app avisa que el dato «pudo haber cambiado», pero no lo quita sola.
+Editar `datos/crecida.json` y abrir un pull request. Cada ítem necesita `fecha`, `fuente` y `url`; las coordenadas salen de OpenStreetMap (`"aprox": true` si el tramo no es exacto). Después de 5 días sin una fecha más nueva, un corte pasa solo a «sin confirmar» (gris en el mapa). No se borra solo, porque la calle podría seguir cortada: al bajar el agua hay que quitarlo a mano.
 
 ## Licencias
 
