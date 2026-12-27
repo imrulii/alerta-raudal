@@ -41,6 +41,18 @@ La app suma visitas, tipo de equipo y secciones abiertas como totales por hora, 
 
 Editar `datos/crecida.json` y abrir un pull request. Cada ítem necesita `fecha`, `fuente` y `url`; las coordenadas salen de OpenStreetMap (`"aprox": true` si el tramo no es exacto). Después de 5 días sin una fecha más nueva, un corte pasa solo a «sin confirmar» (gris en el mapa). No se borra solo, porque la calle podría seguir cortada: al bajar el agua hay que quitarlo a mano.
 
+## Si hay un ataque de reportes falsos
+
+En Supabase, SQL Editor:
+
+```sql
+update ajustes set reportes_activos = false;  -- pausa reportes y votos
+delete from reports;                          -- borra todos los reportes
+update ajustes set reportes_activos = true;   -- reactiva
+```
+
+El resto de la app sigue funcionando. Los límites están explicados en `supabase/esquema.sql`.
+
 ## Licencias
 
 Límites departamentales: [geoBoundaries](https://www.geoboundaries.org/) (CC BY 4.0). Tipografía: Barlow (OFL).

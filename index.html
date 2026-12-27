@@ -6,7 +6,7 @@
      usa la app. Al publicar, GitHub Actions cambia 'unsafe-inline' de
      script-src por el hash del script de esta página (herramientas/csp.mjs),
      así en la versión publicada no puede correr ningún otro script. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://tilecache.rainviewer.com https://cdnjs.cloudflare.com https://gibs.earthdata.nasa.gov; connect-src 'self' https://api.rainviewer.com https://tilecache.rainviewer.com https://www.meteorologia.gov.py https://sen.gov.py https://www.sen.gov.py https://api.open-meteo.com https://vimjjnkrsvthpkkvcxze.supabase.co wss://vimjjnkrsvthpkkvcxze.supabase.co; manifest-src 'self' blob:; worker-src 'self' blob:; font-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css; img-src 'self' data: blob: https://tile.openstreetmap.org https://tilecache.rainviewer.com https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/ https://gibs.earthdata.nasa.gov; connect-src 'self' https://api.rainviewer.com https://tilecache.rainviewer.com https://www.meteorologia.gov.py https://sen.gov.py https://www.sen.gov.py https://api.open-meteo.com https://vimjjnkrsvthpkkvcxze.supabase.co wss://vimjjnkrsvthpkkvcxze.supabase.co; manifest-src 'self' blob:; worker-src 'self' blob:; font-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Raudales Alerta PY</title>
 <meta name="description" content="Lluvia en vivo, nivel del río Paraguay, zonas inundadas y clima detallado de todo Paraguay. Referencia informativa.">
@@ -485,7 +485,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
           <div class="size-ctl" role="group" aria-label="Tamaño del texto">
             <button type="button" class="btn quiet" id="sizeDown" aria-label="Achicar">A−</button><output id="sizeVal" aria-live="polite"></output><button type="button" class="btn quiet" id="sizeUp" aria-label="Agrandar">A+</button>
           </div>
-          <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. El clima se pide con tu zona redondeada a unos 11 km. Al reportar se comparte sólo el punto del raudal, la nota y la hora (sin nombre ni datos tuyos); como cualquier servidor, Supabase registra la dirección IP de la conexión. La app cuenta visitas y secciones abiertas sólo como totales por hora, sin identificarte.</p>
+          <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. El clima se pide con tu zona redondeada a unos 11 km. Al reportar se comparte sólo el punto del raudal (redondeado a unos 10 m), la nota y la hora, sin nombre ni datos tuyos. Para frenar abusos, al reportar o votar se guarda por unas horas una huella cifrada de tu conexión, que nadie puede ver. Como cualquier servidor, Supabase registra la dirección IP. La app cuenta visitas y secciones abiertas sólo como totales por hora, sin identificarte.</p>
           <p class="privacy">Fuentes: mapa © colaboradores de OpenStreetMap; radar RainViewer; clima Open-Meteo (modelos ECMWF, GFS e ICON); inundación por satélite NASA (VIIRS); río, avisos y pronóstico de la DMH; límites geoBoundaries.</p>
         </div>
       </div>
@@ -2027,13 +2027,13 @@ const ReportStore = (() => {
   }
   async function fetchAll() {
     const { data, error } = await client.from("reports").select("*").gt("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false }).limit(300);
+      .order("created_at", { ascending: false }).limit(1000);
     if (error) throw error;
     cache = data.map(fromRow);
   }
   function subscribe() {
     if (channel) client.removeChannel(channel);
-    channel = client.channel("reports-live")
+    channel = client.channel("reports-live", { config: { private: true } }) // privado: el público sólo escucha
       .on("postgres_changes", { event: "*", schema: "public", table: "reports" }, (p) => {
         if (p.eventType === "DELETE") { cache = cache.filter((x) => x.id !== (p.old && p.old.id)); emit({ type: "delete" }); return; }
         if (p.eventType === "INSERT") learnSkew(p.new.created_at);
