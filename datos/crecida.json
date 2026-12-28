@@ -1,84 +1,11 @@
 {
- "_nota": "Datos cargados a mano desde prensa y organismos oficiales. Cada ítem lleva fecha y fuente; no agregar nada sin las dos. Coordenadas de OpenStreetMap; aprox:true = tramo o punto aproximado. Estados: cerrada | inundada | anunciada (corte) | danada (puente) | afectada (ruta).",
- "actualizado": "2026-12-26",
+ "_nota": "Datos cargados a mano desde prensa y organismos oficiales. Cada ítem lleva fecha y fuente; no agregar nada sin las dos. Coordenadas de OpenStreetMap; aprox:true = tramo o punto aproximado. oficial:true = el enlace es de un organismo público. Estados: cerrada | inundada | restringida | dudosa (las fuentes no lo aclaran) | anunciada (corte) | danada (puente) | afectada (ruta). El pronóstico del río no va acá: sale solo del boletín de la DMH (rio.json).",
+ "actualizado": "2026-12-28",
  "resumen": {
-  "familias": 45605,
-  "fecha": "2026-12-24",
-  "fuente": "la SEN, citada por Yahoo Noticias",
-  "url": "https://es-us.noticias.yahoo.com/r%C3%ADo-paraguay-bati%C3%B3-r%C3%A9cord-43-234034914.html"
- },
- "lecturaPrensa": {
-  "estacion": "asuncion",
-  "nivel": 9.11,
-  "fecha": "2026-12-26",
-  "hora": "14:00",
-  "fuente": "Hoy",
-  "url": "https://www.hoy.com.py/nacionales/2026/12/25/crecida-historica-en-asuncion-el-rio-paraguay-supera-la-marca-de-1983"
- },
- "picos": {
-  "emitido": "2026-12-23",
-  "desde": "2026-12-26",
-  "hasta": "2027-01-05",
-  "fuente": "Mesa Técnica Hidrometeorológica (DMH)",
-  "url": "https://www.meteorologia.gov.py/2026/12/mesa-tecnica-hidrometeorologica/",
-  "estaciones": {
-   "concepcion": [
-    9.7,
-    9.8,
-    10
-   ],
-   "rosario": [
-    9.4,
-    9.7,
-    9.9
-   ],
-   "asuncion": [
-    9.2,
-    9.5,
-    9.6
-   ],
-   "villeta": [
-    9,
-    9.2,
-    9.4
-   ],
-   "alberdi": [
-    10.5,
-    10.6,
-    11
-   ],
-   "pilar": [
-    9.3,
-    9.7,
-    10
-   ]
-  },
-  "recordPrevio": {
-   "concepcion": [
-    8.66,
-    1992
-   ],
-   "rosario": [
-    8.03,
-    1983
-   ],
-   "asuncion": [
-    9.01,
-    1983
-   ],
-   "villeta": [
-    8.94,
-    1983
-   ],
-   "alberdi": [
-    10.73,
-    1983
-   ],
-   "pilar": [
-    10.05,
-    1983
-   ]
-  }
+  "familias": 49895,
+  "fecha": "2026-12-27",
+  "fuente": "el Gobierno (Cecam), citado por ABC Color",
+  "url": "https://www.abc.com.py/nacionales/2026/12/28/inundaciones-mas-de-51000-evacuados-y-260-albergues-activos/"
  },
  "departamentos": {
   "fecha": "2026-12-21",
@@ -91,7 +18,8 @@
    "Presidente Hayes": 4421,
    "Alto Paraguay": 1641,
    "Ñeembucú": 315
-  }
+  },
+  "total": 41919
  },
  "calles": [
   {
@@ -99,10 +27,10 @@
    "nombre": "Calle Montevideo, acceso a la Costanera",
    "ciudad": "Asunción",
    "estado": "cerrada",
-   "detalle": "Cerrada en el tramo inundado, por desborde del arroyo Jaén.",
-   "fecha": "2026-12-21",
-   "fuente": "La Nación",
-   "url": "https://www.lanacion.com.py/pais/2026/12/21/costanera-de-asuncion-cierran-dos-accesos-por-la-crecida-del-rio-paraguay/",
+   "detalle": "Cerrada cerca de la ribera por acumulación de agua.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/nacionales/2026/12/28/el-rio-paraguay-llega-a-colon-se-restringe-el-acceso-vehicular-y-peatonal/",
    "aprox": true,
    "linea": [
     [
@@ -136,7 +64,7 @@
    "nombre": "Av. General Santos, entre Artigas y la Costanera Norte",
    "ciudad": "Asunción",
    "estado": "cerrada",
-   "detalle": "Cerrada en los dos sentidos.",
+   "detalle": "Cerrada para entrar y salir de la Costanera.",
    "fecha": "2026-12-21",
    "fuente": "La Nación",
    "url": "https://www.lanacion.com.py/pais/2026/12/21/costanera-de-asuncion-cierran-dos-accesos-por-la-crecida-del-rio-paraguay/",
@@ -189,7 +117,7 @@
    "nombre": "Cañadón Chaqueño",
    "ciudad": "Asunción",
    "estado": "cerrada",
-   "detalle": "Tránsito interrumpido en los dos sentidos.",
+   "detalle": "Cerrada por el agua, según el plan de tránsito municipal del 21/12.",
    "fecha": "2026-12-21",
    "fuente": "La Nación",
    "url": "https://www.lanacion.com.py/pais/2026/12/21/costanera-de-asuncion-cierran-dos-accesos-por-la-crecida-del-rio-paraguay/",
@@ -245,11 +173,11 @@
    "id": "stella-maris",
    "nombre": "Av. Stella Maris, entre Tte. César Díaz Pefaur y Don Bosco",
    "ciudad": "Asunción",
-   "estado": "cerrada",
-   "detalle": "Frente a las Oficinas de Gobierno y el barrio San Jerónimo.",
-   "fecha": "2026-12-16",
-   "fuente": "Hoy",
-   "url": "https://www.hoy.com.py/nacionales/2026/12/16/cierran-avenida-frente-a-las-oficinas-de-gobierno-ante-avance-de-la-crecida",
+   "estado": "restringida",
+   "detalle": "Circulación restringida y accesos bajos inhabilitados, frente a las Oficinas de Gobierno.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/nacionales/2026/12/28/el-rio-paraguay-llega-a-colon-se-restringe-el-acceso-vehicular-y-peatonal/",
    "aprox": true,
    "linea": [
     [
@@ -321,23 +249,23 @@
   },
   {
    "id": "palacio",
-   "nombre": "Calles alrededor del Palacio de López",
+   "nombre": "Accesos al centro desde la Costanera",
    "ciudad": "Asunción",
-   "estado": "cerrada",
-   "detalle": "Entrada al centro por Colón y salida por Río Ypané, según el esquema municipal del 21/12.",
-   "fecha": "2026-12-24",
-   "fuente": "Infobae",
-   "url": "https://www.infobae.com/america/america-latina/2026/12/24/paraguay-decreto-la-catastrofe-climatica-por-las-inundaciones-con-un-balance-de-24-muertos/"
+   "estado": "restringida",
+   "detalle": "Colón y Montevideo están cerradas: sólo se entra y se sale por Río Ypané, en doble sentido. El Paraguayo Independiente es de entrada al centro de 7 a 16 h; después cambia de sentido entre Montevideo y Río Ypané.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/nacionales/2026/12/28/cambios-en-sentido-de-calles-por-inundaciones-hay-congestion-y-la-pmt-pide-paciencia/"
   },
   {
    "id": "falcon",
    "nombre": "Paso Puerto Falcón – Clorinda",
    "ciudad": "José Falcón",
    "estado": "cerrada",
-   "detalle": "Paso fronterizo cerrado desde el 21/12, sin fecha de reapertura.",
-   "fecha": "2026-12-20",
+   "detalle": "Paso fronterizo cerrado: no se puede llegar por el agua. La alternativa es Encarnación – Posadas.",
+   "fecha": "2026-12-28",
    "fuente": "La Nación",
-   "url": "https://www.lanacion.com.py/pais/2026/12/20/reportan-largas-filas-de-vehiculos-incidentes-y-cierre-temporal-en-puerto-falcon-por-inundaciones/",
+   "url": "https://www.lanacion.com.py/foco/2026/12/28/crecida-de-rios-reconfigura-el-movimiento-fronterizo/",
    "aprox": true,
    "punto": [
     -25.25735,
@@ -349,30 +277,31 @@
    "nombre": "Ruta PY19, acceso a Alberdi",
    "ciudad": "Alberdi",
    "estado": "afectada",
-   "detalle": "Único acceso por tierra; el agua ya la afecta y la ciudad puede quedar aislada.",
-   "fecha": "2026-12-26",
-   "fuente": "Última Hora",
-   "url": "https://www.ultimahora.com/no-esperemos-a-que-la-situacion-se-agrave-alliana-insta-a-evacuar-alberdi-ante-crecida-del-rio-paraguay"
+   "detalle": "Es la conexión por tierra con Alberdi. El MOPC refuerza unos 4 km porque el agua puede cortar la ruta.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC",
+   "url": "https://mopc.gov.py/siguen-los-trabajos-viales-en-alberdi-para-evitar-su-aislamiento-ante-la-crecida-del-rio-paraguay/",
+   "oficial": true
   },
   {
    "id": "py04",
    "nombre": "Ruta PY04, Pilar – San Ignacio (zona Medina)",
    "ciudad": "Pilar",
-   "estado": "anunciada",
-   "detalle": "El MOPC anunció cortes de la ruta para bajar el agua que rodea a Pilar.",
-   "fecha": "2026-12-21",
-   "fuente": "Última Hora",
-   "url": "https://www.ultimahora.com/mopc-anuncia-cortes-en-rutas-de-neembucu-para-aliviar-la-crecida-del-rio-paraguay-en-pilar"
+   "estado": "dudosa",
+   "detalle": "El MOPC cortó la ruta en Guazú Cuá para instalar alcantarillas y terminó la obra. Las fuentes no aclaran si ya se circula normalmente.",
+   "fecha": "2026-12-27",
+   "fuente": "La Nación",
+   "url": "https://www.lanacion.com.py/politica/2026/12/27/neembucu-instalan-alcantarillas-de-gran-capacidad-en-la-ruta-py04-para-mitigar-inundaciones/"
   },
   {
    "id": "mboi",
    "nombre": "Puente Mbói, ruta D032 Liberación – Choré",
    "ciudad": "San Pedro",
    "estado": "danada",
-   "detalle": "Se derrumbaron unos 15 m del puente.",
-   "fecha": "2026-12-15",
-   "fuente": "RDN / MOPC",
-   "url": "https://www.rdn.com.py/2026/12/15/mopc-interviene-puentes-danados-y-anuncia-desvios",
+   "detalle": "El puente se derrumbó. Hay un camino auxiliar habilitado.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos",
    "aprox": true,
    "punto": [
     -24.18955,
@@ -384,30 +313,144 @@
    "nombre": "Puente Jejuí, ruta PY08 Liberación – Gral. Resquín",
    "ciudad": "San Pedro",
    "estado": "danada",
-   "detalle": "Se rompió el terraplén de acceso.",
+   "detalle": "Se rompió el terraplén de acceso. El reporte del MOPC del 28/12 ya no lo nombra entre los puentes clausurados.",
    "fecha": "2026-12-14",
    "fuente": "ADN Digital",
    "url": "https://www.adndigital.com.py/lluvias-danan-tres-puentes-y-cortan-el-transito-en-san-pedro/"
   },
   {
    "id": "maracana",
-   "nombre": "Camino San Vicente Pancholo – Maracaná",
+   "nombre": "Puente Jejuí, San Vicente Pancholo – Maracaná",
    "ciudad": "San Pedro",
-   "estado": "danada",
-   "detalle": "Tránsito interrumpido en el puente sobre el Jejuí.",
-   "fecha": "2026-12-15",
-   "fuente": "RDN / MOPC",
-   "url": "https://www.rdn.com.py/2026/12/15/mopc-interviene-puentes-danados-y-anuncia-desvios"
+   "estado": "cerrada",
+   "detalle": "Cerrado por reparación.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
   },
   {
    "id": "py22",
    "nombre": "Ruta PY22, San Pablo – Yacaré Ñe’ẽ",
    "ciudad": "San Pedro",
    "estado": "danada",
-   "detalle": "Falló un pilar del puente; el MOPC puso balsas.",
+   "detalle": "Tránsito interrumpido; el MOPC puso balsas gratuitas.",
    "fecha": "2026-12-15",
    "fuente": "RDN / MOPC",
    "url": "https://www.rdn.com.py/2026/12/15/mopc-interviene-puentes-danados-y-anuncia-desvios"
+  },
+  {
+   "id": "colon",
+   "nombre": "Calle Colón, tramo final hacia el Puerto y la Costanera",
+   "ciudad": "Asunción",
+   "estado": "cerrada",
+   "detalle": "Cerrada para vehículos y peatones: el agua llegó a la calle.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/nacionales/2026/12/28/el-rio-paraguay-llega-a-colon-se-restringe-el-acceso-vehicular-y-peatonal/",
+   "aprox": true,
+   "linea": [
+    [
+     -25.27656,
+     -57.63972
+    ],
+    [
+     -25.2767,
+     -57.64017
+    ],
+    [
+     -25.27757,
+     -57.64077
+    ],
+    [
+     -25.27834,
+     -57.64132
+    ]
+   ]
+  },
+  {
+   "id": "bajos-puerto",
+   "nombre": "Hernandarias, 15 de Agosto y El Paraguayo Independiente (zona baja)",
+   "ciudad": "Asunción",
+   "estado": "cerrada",
+   "detalle": "Hernandarias, inhabilitada en los accesos bajos. En las otras dos hay bloqueos preventivos y desvíos cerca del agua.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/nacionales/2026/12/28/el-rio-paraguay-llega-a-colon-se-restringe-el-acceso-vehicular-y-peatonal/"
+  },
+  {
+   "id": "d012",
+   "nombre": "Ruta D012, Ypané – Villeta",
+   "ciudad": "Ypané y Villeta",
+   "estado": "cerrada",
+   "detalle": "Cerrada por el desborde del arroyo Avay y la crecida del río.",
+   "fecha": "2026-12-28",
+   "fuente": "La Nación",
+   "url": "https://www.lanacion.com.py/pais/2026/12/28/cierran-ruta-que-une-ypane-y-villeta-por-desborde-del-arroyo-avay/",
+   "aprox": true,
+   "punto": [
+    -25.48056,
+    -57.55151
+   ]
+  },
+  {
+   "id": "sp-sanpablo",
+   "nombre": "Puente Jejuí, San Pedro – San Pablo",
+   "ciudad": "San Pedro",
+   "estado": "cerrada",
+   "detalle": "Cerrado por derrumbe.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
+  },
+  {
+   "id": "tagatiya",
+   "nombre": "Puente Tagatiyá Guasu, ruta PY22 Concepción – Vallemí",
+   "ciudad": "Concepción",
+   "estado": "cerrada",
+   "detalle": "Cerrado por peligro de derrumbe. El MOPC construye un paso provisorio.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
+  },
+  {
+   "id": "volendam",
+   "nombre": "Villa del Rosario – Colonia Volendam",
+   "ciudad": "San Pedro",
+   "estado": "cerrada",
+   "detalle": "Cerrado por acumulación de agua.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
+  },
+  {
+   "id": "chaco-ph",
+   "nombre": "Ruta Ñ, Pozo Colorado – General Díaz y Chaco’i – Tte. Esteban Martínez",
+   "ciudad": "Presidente Hayes",
+   "estado": "cerrada",
+   "detalle": "Cerrados por lluvia para todo tipo de vehículos.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
+  },
+  {
+   "id": "chaco-ap",
+   "nombre": "Bioceánica – Toro Pampa y Bioceánica – Puerto Casado",
+   "ciudad": "Alto Paraguay",
+   "estado": "cerrada",
+   "detalle": "Cerrados por completo. Entre Toro Pampa y Bahía Negra no pasan vehículos pesados.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
+  },
+  {
+   "id": "boqueron",
+   "nombre": "Tramos sin asfalto de Boquerón",
+   "ciudad": "Boquerón",
+   "estado": "cerrada",
+   "detalle": "Cerrados por lluvia para todo tipo de vehículos.",
+   "fecha": "2026-12-28",
+   "fuente": "MOPC, citado por Última Hora",
+   "url": "https://www.ultimahora.com/tres-puentes-siguen-clausurados-y-las-lluvias-cortan-rutas-en-cinco-departamentos"
   }
  ],
  "lugares": [
@@ -416,10 +459,10 @@
    "nombre": "Alberdi",
    "zona": "Ñeembucú",
    "gravedad": 3,
-   "detalle": "Evacuación preventiva de la ciudad (unos 7.500 habitantes) hacia Villeta.",
-   "fecha": "2026-12-26",
-   "fuente": "El Tiempo / AFP",
-   "url": "https://www.eltiempo.com/mundo/latinoamerica/paraguay-evacua-una-ciudad-completa-de-miles-de-habitantes-por-las-fuertes-inundaciones-impulsadas-por-el-fenomeno-de-el-nino-3611991",
+   "detalle": "Evacuación preventiva: habían salido entre 1.000 y 1.200 personas, según el intendente. El muro protege el centro, pero con el río en 10,80 m se pasa a alerta roja.",
+   "fecha": "2026-12-28",
+   "fuente": "La Nación",
+   "url": "https://www.lanacion.com.py/politica/2026/12/28/alberdi-solo-1200-personas-dejaron-sus-casas-y-el-intendente-pide-acelerar-la-evacuacion/",
    "lat": -26.18541,
    "lng": -58.14249
   },
@@ -457,7 +500,8 @@
    "fuente": "Municipalidad de Asunción",
    "url": "https://www.asuncion.gov.py/dggrrd/rio-paraguay-sigue-en-ascenso-y-podria-alcanzar-los-820-metros-a-finales-de-diciembre-en-asuncion",
    "lat": -25.23893,
-   "lng": -57.58269
+   "lng": -57.58269,
+   "oficial": true
   },
   {
    "id": "banado-sur",
@@ -467,7 +511,8 @@
    "detalle": "3.667 familias desplazadas al 14/12.",
    "fecha": "2026-12-14",
    "fuente": "Municipalidad de Asunción",
-   "url": "https://www.asuncion.gov.py/dggrrd/rio-paraguay-sigue-en-ascenso-y-podria-alcanzar-los-820-metros-a-finales-de-diciembre-en-asuncion"
+   "url": "https://www.asuncion.gov.py/dggrrd/rio-paraguay-sigue-en-ascenso-y-podria-alcanzar-los-820-metros-a-finales-de-diciembre-en-asuncion",
+   "oficial": true
   },
   {
    "id": "chacarita",
@@ -479,14 +524,15 @@
    "fuente": "Municipalidad de Asunción",
    "url": "https://www.asuncion.gov.py/dggrrd/rio-paraguay-sigue-en-ascenso-y-podria-alcanzar-los-820-metros-a-finales-de-diciembre-en-asuncion",
    "lat": -25.27944,
-   "lng": -57.63174
+   "lng": -57.63174,
+   "oficial": true
   },
   {
    "id": "puerto-asu",
    "nombre": "Puerto de Asunción",
    "zona": "Asunción",
    "gravedad": 3,
-   "detalle": "Muelles e instalaciones bajo agua; planta baja de la ANNP inundada.",
+   "detalle": "El agua entró en la planta baja y el subsuelo de la sede de la ANNP.",
    "fecha": "2026-12-25",
    "fuente": "El Litoral",
    "url": "https://www.ellitoral.com/internacionales/rioparaguay-asuncion-inundaciones-annp-recordhistorico-catastrofeclimatica-pedroalliana-fenomeno-nino_0_fXOXD98pvi.html",
@@ -510,7 +556,7 @@
    "nombre": "Itá Enramada",
    "zona": "Asunción",
    "gravedad": 3,
-   "detalle": "El agua entra en las casas y corta la Av. Perón.",
+   "detalle": "El agua llega a las casas y a la Av. Perón; los vehículos bajos no pasan.",
    "fecha": "2026-12-26",
    "fuente": "ABC Color",
    "url": "https://www.abc.com.py/nacionales/2026/12/26/el-rio-avanza-sobre-la-avenida-peron-agua-viboras-y-cables-acechan-en-ita-enramada/",
@@ -534,7 +580,7 @@
    "nombre": "Pilar",
    "zona": "Ñeembucú",
    "gravedad": 2,
-   "detalle": "Agua alrededor de la ciudad, contenida por las defensas (coronamiento a 12 m).",
+   "detalle": "Protegida por la defensa costera (12 m de altura) y las bombas. Hay familias afectadas en Valle Apu’a y Yataity.",
    "fecha": "2026-12-21",
    "fuente": "Última Hora",
    "url": "https://www.ultimahora.com/mopc-anuncia-cortes-en-rutas-de-neembucu-para-aliviar-la-crecida-del-rio-paraguay-en-pilar",
@@ -545,11 +591,11 @@
    "id": "antequera",
    "nombre": "Puerto Antequera",
    "zona": "San Pedro",
-   "gravedad": 2,
-   "detalle": "Rescates y trabajos de desagote.",
-   "fecha": "2026-12-20",
+   "gravedad": 3,
+   "detalle": "Cerca del 80 % de la población fue evacuada.",
+   "fecha": "2026-12-27",
    "fuente": "ABC Color",
-   "url": "https://www.abc.com.py/nacionales/2026/12/20/crecida-sigue-imparable-estos-son-niveles-del-rio-paraguay-a-lo-largo-del-pais/",
+   "url": "https://www.abc.com.py/clima/2026/12/27/rio-paraguay-llega-a-894-metros-en-puerto-antequera-la-peor-inundacion-de-su-historia-obliga-a-evacuar-a-cerca-del-80-de-la-poblacion/",
    "lat": -24.0857,
    "lng": -57.20026
   },
@@ -558,7 +604,7 @@
    "nombre": "Villa del Rosario",
    "zona": "San Pedro",
    "gravedad": 3,
-   "detalle": "Unas 8.000 personas evacuadas y más de 1.000 viviendas con agua, según el intendente. Puerto Rosario está casi todo inundado.",
+   "detalle": "Entre 7.000 y 8.000 personas evacuadas y más de 1.000 viviendas afectadas, según el intendente. Puerto Rosario está casi todo inundado.",
    "fecha": "2026-12-23",
    "fuente": "ADN Digital",
    "url": "https://www.adndigital.com.py/villa-del-rosario-el-rio-paraguay-supera-la-marca-de-1983-y-deja-a-8-000-evacuados/",
@@ -570,12 +616,55 @@
    "nombre": "Villa Florida",
    "zona": "Misiones",
    "gravedad": 2,
-   "detalle": "Crecida del Tebicuary: 106 familias afectadas, 60 dejaron sus casas.",
-   "fecha": "2026-12-26",
+   "detalle": "El Tebicuary está bajando. Hay 106 familias afectadas y unas 60 siguen fuera de sus casas.",
+   "fecha": "2026-12-28",
    "fuente": "ABC Color",
-   "url": "https://www.abc.com.py/clima/2026/12/26/villa-florida-espera-kits-de-viveres-para-asistir-a-familias-afectadas-por-la-crecida/",
+   "url": "https://www.abc.com.py/clima/2026/12/28/villa-florida-rio-tebicuary-da-una-tregua-pero-60-familias-siguen-evacuadas/",
    "lat": -26.40843,
    "lng": -57.12521
+  },
+  {
+   "id": "humaita",
+   "nombre": "Humaitá",
+   "zona": "Ñeembucú",
+   "gravedad": 3,
+   "detalle": "El agua entra en los barrios Acosta Ñu (más de 50 familias) y Arroyo Hondo (unas 120 viviendas), y empieza a llegar al centro.",
+   "fecha": "2026-12-28",
+   "fuente": "ABC Color",
+   "url": "https://www.abc.com.py/clima/2026/12/28/crecida-del-rio-paraguay-inunda-barrios-de-humaita-y-se-acerca-a-su-record-historico/",
+   "lat": -27.06931,
+   "lng": -58.50747
   }
- ]
+ ],
+ "records": {
+  "fuente": "Mesa Técnica Hidrometeorológica (DMH)",
+  "url": "https://www.meteorologia.gov.py/2026/12/mesa-tecnica-hidrometeorologica/",
+  "emitido": "2026-12-23",
+  "estaciones": {
+   "concepcion": [
+    8.66,
+    1992
+   ],
+   "rosario": [
+    8.03,
+    1983
+   ],
+   "asuncion": [
+    9.01,
+    1983
+   ],
+   "villeta": [
+    8.94,
+    1983
+   ],
+   "alberdi": [
+    10.73,
+    1983
+   ],
+   "pilar": [
+    10.05,
+    1983
+   ]
+  }
+ }
 }

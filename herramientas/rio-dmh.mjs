@@ -9,10 +9,13 @@
 //    (tabla: nivel del día, variación, mínimo y máximo histórico por estación)
 //  - .../vermas_convencional.php?code=… (últimos 15 días, en php_vars)
 //  - Publicaciones «NIVELES DEL RÍO PARAGUAY» (categoría oficial por estación)
+//  - Boletín de pronóstico en PDF (boletin-rio.mjs): nivel previsto a 7 días, y
+//    segunda lectura del nivel para controlar la tabla
 // Si la DMH no responde, se conserva la última copia publicada, marcada con
 // "copia": true. Nunca se inventa ni se estima un nivel.
 import fs from "node:fs";
 import path from "node:path";
+import { boletin, controlar } from "./boletin-rio.mjs";
 
 const BASE = "https://www.meteorologia.gov.py/";
 const [, , out = "rio.json", previa] = process.argv;
@@ -20,20 +23,20 @@ const UA = { "User-Agent": "raudales-alerta-py (GitHub Actions; lee datos public
 
 // Coordenadas: OpenStreetMap (Nominatim, 26/12/2026), de la localidad, no de la regla.
 // Umbrales: percentiles que publica la Subdirección de Hidrología de la DMH
-// (gráfico del 26/12/2026): vigilancia ≥ P85, advertencia ≥ P90, desastre ≥ P99.
+// (gráfico del 28/12/2026): vigilancia ≥ P85, advertencia ≥ P90, desastre ≥ P99.
 // «Crítico» queda entre P90 y P99; su límite exacto (P95) no se publica en texto.
 const EST = {
   2000086033: { id: "bahia-negra", nombre: "Bahía Negra", lat: -20.23087, lng: -58.16907, u: [4.71, 4.95, 6.37] },
   2000086010: { id: "fuerte-olimpo", nombre: "Fuerte Olimpo", lat: -21.03854, lng: -57.87481, u: [6.20, 6.68, 8.70] },
   2000086009: { id: "isla-margarita", nombre: "Isla Margarita", lat: -21.68880, lng: -57.88839, u: [5.62, 6.11, 7.35] },
   2000086088: { id: "vallemi", nombre: "Vallemí", lat: -22.15653, lng: -57.95166, u: [4.83, 5.21, 7.26] },
-  2000086134: { id: "concepcion", nombre: "Concepción", lat: -23.40682, lng: -57.44278, u: [4.82, 5.22, 7.17] },
+  2000086134: { id: "concepcion", nombre: "Concepción", lat: -23.40682, lng: -57.44278, u: [4.82, 5.22, 7.18] },
   2000086184: { id: "antequera", nombre: "Puerto Antequera", lat: -24.08570, lng: -57.20026, u: null },
   2000086183: { id: "rosario", nombre: "Rosario", lat: -24.44316, lng: -57.14250, u: [4.70, 5.12, 6.94] },
   2000086218: { id: "asuncion", nombre: "Asunción", lat: -25.27402, lng: -57.64570, u: [4.88, 5.37, 7.34] },
   2000086219: { id: "ita-enramada", nombre: "Itá Enramada", lat: -25.35392, lng: -57.63943, u: null },
   2000086211: { id: "villeta", nombre: "Villeta", lat: -25.50452, lng: -57.56938, u: [4.87, 5.44, 7.33] },
-  2000086254: { id: "alberdi", nombre: "Alberdi", lat: -26.18541, lng: -58.14249, u: [6.52, 7.05, 9.25] },
+  2000086254: { id: "alberdi", nombre: "Alberdi", lat: -26.18541, lng: -58.14249, u: [6.52, 7.05, 9.26] },
   2000086255: { id: "pilar", nombre: "Pilar", lat: -26.85826, lng: -58.30343, u: [5.82, 6.25, 8.25] },
   2000086252: { id: "humaita", nombre: "Humaitá", lat: -27.06931, lng: -58.50747, u: null },
   // Los demás ríos (26/12/2026). La DMH no publica en texto sus umbrales ni su
@@ -110,6 +113,8 @@ try {
   if (!filas.some((f) => EST[f.code].id === "asuncion")) throw new Error("la tabla no trae Asunción");
   let ofi = null;
   try { ofi = await categorias(); } catch (e) { console.error("Categorías oficiales no leídas:", e.message); }
+  let bol = null;
+  try { bol = await boletin(UA); } catch (e) { console.error("Boletín de pronóstico no leído:", e.message); }
   const estaciones = await Promise.all(filas.map(async (f) => {
     const e = EST[f.code];
     let serie = [];
@@ -125,7 +130,10 @@ try {
   // Río por río, aguas abajo: el Paraguay corre de norte a sur y el Paraná, de este a oeste.
   const RIOS = ["Paraguay", "Paraná", "Tebicuary", "Pilcomayo"];
   estaciones.sort((a, b) => RIOS.indexOf(a.rio) - RIOS.indexOf(b.rio) || (a.rio === "Paraná" ? b.lng - a.lng : b.lat - a.lat));
-  data = { ok: true, estaciones, publicacion: ofi && ofi.url };
+  const control = controlar(estaciones, bol, porUmbral);
+  // «::warning::» deja el aviso a la vista en la página de GitHub Actions.
+  for (const d of control.diferencias) console.log("::warning::Dato de la DMH que no coincide: " + JSON.stringify(d));
+  data = { ok: true, estaciones, publicacion: ofi && ofi.url, pronostico: bol, control };
 } catch (e) {
   console.error("Río no leído:", e.message);
   data = { ok: false, error: String(e.message) };
@@ -141,3 +149,5 @@ if (!data.copia) data.leido = new Date().toISOString();
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 fs.writeFileSync(out, JSON.stringify(data));
 console.log(data.ok ? data.estaciones.map((e) => `${e.nombre}: ${e.nivel} m (${e.cambioCm} cm) ${e.categoria}${e.categoriaOficial ? "" : " *"} · ${e.serie.length} días`).join("\n") : data);
+if (data.pronostico) console.log("Pronóstico emitido", data.pronostico.emitido, JSON.stringify(data.pronostico.estaciones));
+if (data.control) console.log("Control:", JSON.stringify(data.control));
