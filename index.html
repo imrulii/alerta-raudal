@@ -249,6 +249,8 @@ ul.list li:not(.zone) { display: flex; gap: var(--s3); align-items: flex-start; 
 .li-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--danger-soft); color: var(--danger); } .li-icon .icon { --icon: 18px; }
 .tag { display: inline-block; font-size: .8rem; font-weight: 600; padding: 1px 7px; border-radius: 5px; background: var(--surface-2); }
 .tag.hot { background: var(--danger); color: var(--on-danger); }
+.tag.org { background: transparent; color: var(--fg); padding: 0 6px; border: 1px solid var(--line-strong); vertical-align: 1px; } .tag.org.est { border-style: dashed; }
+.section-title .tag.org { margin-left: 6px; vertical-align: 2px; }
 .empty { text-align: center; padding: var(--s5) 0; color: var(--muted); }
 
 /* Alertas oficiales */
@@ -285,7 +287,7 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
 #helpBody dt { display: grid; place-items: center; } #helpBody dd { margin: 0; line-height: 1.35; } #helpBody dd b { font-weight: 600; }
 #helpBody .sw { width: 52px; height: 18px; border-radius: 4px; } #helpBody .fab { width: 40px; height: 40px; box-shadow: none; border: 1px solid var(--line); }
 #helpBody .wx { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 var(--s3); } #helpBody .wx > div { grid-template-columns: 28px 1fr; }
-#helpBody .wx .icon { color: var(--accent); }
+#helpBody .wx .icon { color: var(--accent); } #helpBody .orgs > div { grid-template-columns: 84px 1fr; }
 @media (max-height: 640px) { .fabs { gap: 5px; } }
 .mk { display: grid; place-items: center; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
 .sub-title { font-size: 1rem; font-weight: 600; margin: var(--s4) 0 0; }
@@ -451,13 +453,13 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
           </div>
           <div data-zp="noticias" hidden><div id="newsBox"><p class="muted">Leyendo las noticias…</p></div></div>
           <div data-zp="reportes" hidden>
-            <p class="muted">Compartidos en vivo con todos los que usan la app. Vencen a las 3 horas; si otros confirman que sigue el agua, duran hasta 6.</p>
+            <p class="muted"><span class="tag org">Usuarios</span> Compartidos en vivo con todos los que usan la app. Vencen a las 3 horas; si otros confirman que sigue el agua, duran hasta 6.</p>
             <div class="notice" id="reportsNotice" hidden></div>
             <ul class="list" id="reportsList"></ul>
             <div class="empty" id="reportsEmpty"><p>No hay reportes activos. Si ves un raudal, tocá la bandera naranja del mapa.</p></div>
           </div>
           <div data-zp="puntos" hidden>
-            <p class="muted">Lugares donde se forman raudales con frecuencia, según la prensa y las municipalidades. Que tu ciudad no figure no significa que no haya: no encontramos datos publicados.</p>
+            <p class="muted"><span class="tag org">Prensa</span> Lugares donde se forman raudales con frecuencia, según la prensa y las municipalidades. Que tu ciudad no figure no significa que no haya: no encontramos datos publicados.</p>
             <ul class="list" id="pointsList"></ul>
           </div>
         </div>
@@ -468,13 +470,13 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
             <div id="avisoBody"><p class="muted">Leyendo el aviso de la DMH…</p></div>
             <a class="btn" href="https://www.meteorologia.gov.py/avisos/" target="_blank" rel="noopener">Ver aviso en la DMH <svg class="icon icon-sm" aria-hidden="true"><use href="#i-ext"/></svg></a>
           </div>
-          <h2 class="section-title">Pronóstico de la DMH</h2><p class="src" id="fcStamp"></p>
+          <h2 class="section-title">Pronóstico de la DMH <span class="tag org">Oficial</span></h2><p class="src" id="fcStamp"></p>
           <div id="fcToday" class="fc-grid"><div class="skeleton"></div></div>
           <h3 class="section-title">Próximos días en Asunción</h3>
           <div id="fcDays" class="days"><div class="skeleton" style="width:100%"></div></div>
-          <h2 class="section-title">Publicaciones de la DMH</h2>
+          <h2 class="section-title">Publicaciones de la DMH <span class="tag org">Oficial</span></h2>
           <div id="dmhFeed"><div class="skeleton"></div><div class="skeleton"></div></div>
-          <h2 class="section-title">Secretaría de Emergencia Nacional</h2>
+          <h2 class="section-title">Secretaría de Emergencia Nacional <span class="tag org">Oficial</span></h2>
           <div id="senFeed"><div class="skeleton"></div><div class="skeleton"></div></div>
           <h2 class="section-title">Grúa de la PMT de Asunción</h2>
           <div class="links">
@@ -485,8 +487,11 @@ dialog textarea { width: 100%; min-height: 76px; padding: var(--s3); border-radi
           <div class="size-ctl" role="group" aria-label="Tamaño del texto">
             <button type="button" class="btn quiet" id="sizeDown" aria-label="Achicar">A−</button><output id="sizeVal" aria-live="polite"></output><button type="button" class="btn quiet" id="sizeUp" aria-label="Agrandar">A+</button>
           </div>
+          <h2 class="section-title">Sobre los datos</h2>
+          <p class="say">Los datos pueden tener errores o estar atrasados. Ante una emergencia, seguí a la DMH y a la SEN.</p>
           <p class="privacy">Tu ubicación en vivo se usa sólo en este dispositivo. El clima se pide con tu zona redondeada a unos 11 km. Al reportar se comparte sólo el punto del raudal (redondeado a unos 10 m), la nota y la hora, sin nombre ni datos tuyos. Para frenar abusos, al reportar o votar se guarda por unas horas una huella cifrada de tu conexión, que nadie puede ver. Como cualquier servidor, Supabase registra la dirección IP. La app cuenta visitas y secciones abiertas sólo como totales por hora, sin identificarte.</p>
-          <p class="privacy">Fuentes: mapa © colaboradores de OpenStreetMap; radar RainViewer; clima Open-Meteo (modelos ECMWF, GFS e ICON); inundación por satélite NASA (VIIRS); río, avisos y pronóstico de la DMH; límites geoBoundaries.</p>
+          <p class="privacy">Fuentes: mapa © colaboradores de OpenStreetMap; radar RainViewer; clima Open-Meteo (modelos ECMWF, GFS e ICON); inundación por satélite NASA (VIIRS); río, avisos y pronóstico de la DMH; calles y zonas, prensa y organismos oficiales, con el enlace en cada dato; límites geoBoundaries.</p>
+          <p class="privacy">Creado por David Ariel Díaz. <a href="https://www.linkedin.com/in/david-ariel-diaz/" target="_blank" rel="noopener">Ver su LinkedIn</a></p>
         </div>
       </div>
     </section>
@@ -579,6 +584,7 @@ const CONFIG = {
   WX_URL: "https://api.open-meteo.com/v1/forecast",
   WX_REFRESH_MS: 30 * 60 * 1000,
   RIO_URL: "rio.json",              // lo genera GitHub Actions (herramientas/rio-dmh.mjs)
+  BOLETIN_MAX_DIAS: 4, // un pronóstico del río más viejo que esto no se muestra
   CRECIDA_URL: "datos/crecida.json", // calles, rutas y lugares, cargados a mano con fuente y fecha
   CORTE_VENCE_DIAS: 5,              // un corte sin noticias hace más de 5 días pasa a «sin confirmar»
   SAT_URL: "inundacion.json",       // agua desbordada cerca de cada ciudad, por satélite (herramientas/inundacion-sat.mjs)
@@ -623,20 +629,20 @@ const CONFIG = {
        medio de la menor distancia entre ambas calles (508 m). Verificar.
    ===================================================================== */
 const CRITICAL_POINTS = [
-  { id: "lam1", name: "Av. Augusto Roa Bastos y arroyo Lambaré", zone: "Lambaré", lat: -25.34028, lng: -57.60524, approx: false, source: "Prensa / PMT" },
-  { id: "lam2", name: "Av. República Argentina y Amador de Montoya", zone: "Lambaré", lat: -25.32887, lng: -57.59986, approx: false, source: "Prensa / PMT" },
-  { id: "lam3", name: "Av. Bruno Guggiari y San Rafael", zone: "Lambaré", lat: -25.32422, lng: -57.61650, approx: false, source: "Prensa / PMT" },
-  { id: "asu1", name: "Mariscal López y República Argentina", zone: "Asunción", lat: -25.29584, lng: -57.57603, approx: true, source: "Prensa / PMT" },
-  { id: "asu2", name: "Fernando de la Mora y Juan Ponce de León (arroyo Leandro Sosa)", zone: "Asunción", lat: -25.31717, lng: -57.60755, approx: true, source: "Prensa / PMT" },
-  { id: "asu3", name: "Bartolomé de las Casas y Fernando de la Mora", zone: "Asunción", lat: -25.31710, lng: -57.60770, approx: true, source: "Prensa / PMT" },
-  { id: "asu4", name: "Túnel del superviaducto (Madame Lynch y Aviadores del Chaco)", zone: "Asunción", lat: -25.29247, lng: -57.55023, approx: true, source: "Prensa / PMT" },
-  { id: "asu5", name: "Pastora Céspedes (zona Terminal de Ómnibus)", zone: "Asunción", lat: -25.30988, lng: -57.58423, approx: true, source: "Prensa / PMT" },
-  { id: "asu6", name: "Av. Artigas y Mburicaó", zone: "Asunción", lat: -25.26239, lng: -57.59214, approx: false, source: "Prensa / PMT" },
-  { id: "asu7", name: "Av. Perú y Artigas", zone: "Asunción", lat: -25.27990, lng: -57.61580, approx: false, source: "Prensa / PMT" },
-  { id: "asu8", name: "Gral. Santos y San Antonio", zone: "Asunción", lat: -25.27815, lng: -57.60969, approx: true, source: "Prensa / PMT" },
-  { id: "slo1", name: "Pastora Céspedes y Mariscal Estigarribia", zone: "San Lorenzo", lat: -25.33423, lng: -57.53582, approx: false, source: "Prensa / PMT" },
-  { id: "slo2", name: "Ruta PY02 frente al shopping", zone: "San Lorenzo", lat: -25.34253, lng: -57.48837, approx: true, source: "Prensa / PMT" },
-  { id: "fdm1", name: "Av. Del Carmen y Mateo Estigarribia", zone: "Fernando de la Mora", lat: -25.30949, lng: -57.53243, approx: true, source: "Prensa / PMT" },
+  { id: "lam1", name: "Av. Augusto Roa Bastos y arroyo Lambaré", zone: "Lambaré", lat: -25.34028, lng: -57.60524, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Lambaré" },
+  { id: "lam2", name: "Av. República Argentina y Amador de Montoya", zone: "Lambaré", lat: -25.32887, lng: -57.59986, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Lambaré" },
+  { id: "lam3", name: "Av. Bruno Guggiari y San Rafael", zone: "Lambaré", lat: -25.32422, lng: -57.61650, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Lambaré" },
+  { id: "asu1", name: "Mariscal López y República Argentina", zone: "Asunción", lat: -25.29584, lng: -57.57603, approx: true, source: "Última Hora (02/11/2023)" },
+  { id: "asu2", name: "Fernando de la Mora y Juan Ponce de León (arroyo Leandro Sosa)", zone: "Asunción", lat: -25.31717, lng: -57.60755, approx: true, source: "Lista inicial de la app; no encontramos una publicación que lo nombre. ABC Color (09/05/2025) nombra el arroyo" },
+  { id: "asu3", name: "Bartolomé de las Casas y Fernando de la Mora", zone: "Asunción", lat: -25.31710, lng: -57.60770, approx: true, source: "La Nación (13/02/2026) / Municipalidad de Asunción" },
+  { id: "asu4", name: "Túnel del superviaducto (Madame Lynch y Aviadores del Chaco)", zone: "Asunción", lat: -25.29247, lng: -57.55023, approx: true, source: "Última Hora / ABC Color (04/12/2020)" },
+  { id: "asu5", name: "Pastora Céspedes (zona Terminal de Ómnibus)", zone: "Asunción", lat: -25.30988, lng: -57.58423, approx: true, source: "Última Hora (02/11/2023)" },
+  { id: "asu6", name: "Av. Artigas y Mburicaó", zone: "Asunción", lat: -25.26239, lng: -57.59214, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Asunción" },
+  { id: "asu7", name: "Av. Perú y Artigas", zone: "Asunción", lat: -25.27990, lng: -57.61580, approx: false, source: "La Nación (13/02/2026) / Municipalidad de Asunción" },
+  { id: "asu8", name: "Gral. Santos y San Antonio", zone: "Asunción", lat: -25.27815, lng: -57.60969, approx: true, source: "La Nación (13/02/2026) / Municipalidad de Asunción" },
+  { id: "slo1", name: "Pastora Céspedes y Mariscal Estigarribia", zone: "San Lorenzo", lat: -25.33423, lng: -57.53582, approx: false, source: "Última Hora" },
+  { id: "slo2", name: "Ruta PY02 frente al shopping", zone: "San Lorenzo", lat: -25.34253, lng: -57.48837, approx: true, source: "Última Hora" },
+  { id: "fdm1", name: "Av. Del Carmen y Mateo Estigarribia", zone: "Fernando de la Mora", lat: -25.30949, lng: -57.53243, approx: true, source: "La Nación (13/02/2026) / Municipalidad de Fernando de la Mora" },
   // Agregados 19/12/2026. Coordenadas del cruce en OpenStreetMap (Overpass,
   // herramientas/geo.mjs); asu11 es aproximado: en OSM la 13 Proyectada figura
   // como «La Paz (13 Proyectadas)» y no toca Montevideo (queda a ~56 m).
@@ -909,7 +915,13 @@ const Help = {
     const mk = (k, t) => `<span class="mk ${k}">${t || MK_ICON[k]}</span>`, river = (c, dark, t = "8,50") => `<span class="mk-river${dark ? " dark" : ""}" style="--c:${c}">${t}</span>`;
     const btn = (id, cls = "") => `<span class="fab ${cls}">${ic(id)}</span>`, line = (d, w = 6) => `<svg width="52" height="14"><path d="M2 7h48" stroke="#c0272d" stroke-width="${w}" stroke-dasharray="${d}"/></svg>`;
     const sec = (t, rows, cls = "", note = "") => `<h3 class="section-title">${t}</h3>${note ? `<p class="muted">${note}</p>` : ""}<dl class="${cls}">${rows.join("")}</dl>`;
-    return sec("Lluvia (radar)", [
+    const og = (t, est) => `<span class="tag org${est ? " est" : ""}">${t}</span>`;
+    return `<p class="say" style="margin-top:var(--s4)">Los datos pueden tener errores o estar atrasados. Ante una emergencia, seguí a la DMH y a la SEN.</p>` + sec("De dónde sale cada dato", [
+      row(og("Oficial"), "Lo publica la DMH, la SEN u otro organismo público."),
+      row(og("Prensa"), "Lo contó un medio. Tocá la fuente para leer la nota."),
+      row(og("Estimado", 1), "Es un cálculo de un modelo o de un satélite. Puede fallar."),
+      row(og("Usuarios"), "Lo avisó alguien que usa la app. Nadie lo verificó."),
+    ], "orgs") + sec("Lluvia (radar)", [
       row(sw("linear-gradient(90deg,#88ddee,#00a3e0,#007fb4)"), "<b>Celeste:</b> lluvia débil."),
       row(sw("linear-gradient(90deg,#0077aa,#004768 60%,#ffee00 62%,#ffb700)"), "<b>Azul oscuro a amarillo:</b> lluvia moderada."),
       row(sw("linear-gradient(90deg,#ffaa00,#ff8100 50%,#ff4400 52%,#cd0d00)"), "<b>Naranja a rojo:</b> lluvia fuerte."),
@@ -948,7 +960,7 @@ const Help = {
     ]) + sec("Botones", [
       row(btn("layers"), "Elegir qué se ve en el mapa."), row(btn("map"), "Volver a ver todo Paraguay."), row(btn("locate"), "Mostrar u ocultar tu ubicación."),
       row(btn("flag", "report"), "Reportar un raudal."), row(btn("expand"), "Ocultar el menú y dejar sólo el mapa y el play."), row(btn("menu"), "Volver a mostrar el menú."),
-    ]);
+    ]) + '<p class="privacy">Creado por David Ariel Díaz. <a href="https://www.linkedin.com/in/david-ariel-diaz/" target="_blank" rel="noopener">Ver su LinkedIn</a></p>';
   },
   open() {
     // Sólo textos fijos de este archivo: no entra ningún dato de afuera.
@@ -1642,7 +1654,7 @@ const Weather = {
           el("span", {}, n, el("span", { class: "muted", style: "display:block", text: `${D.precipitation_probability_max[i] ?? 0} % de lluvia${D.precipitation_sum[i] >= 0.5 ? ", " + mm(D.precipitation_sum[i]) + " mm" : ""}${D.wind_gusts_10m_max[i] >= 50 ? ", ráfagas de " + Math.round(D.wind_gusts_10m_max[i]) + " km/h" : ""}` })),
           el("span", { class: "num", text: `${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°` }));
       }),
-      el("p", { class: "src", style: "margin-top:12px" }, "Pronóstico de ", el("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener", text: "Open-Meteo" }), ". Es un modelo: el aviso oficial es el de la DMH, en Alertas."));
+      el("p", { class: "src", style: "margin-top:12px" }, org("Estimado"), " Temperatura, viento y pronóstico de ", el("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener", text: "Open-Meteo" }), ". Es un modelo: el aviso oficial es el de la DMH, en Alertas."));
     this.renderRadarLine();
   },
   next3h() {
@@ -1684,9 +1696,9 @@ const Weather = {
    ---------------------------------------------------------------------
    rio.json lo genera GitHub Actions leyendo la tabla de la DMH
    (herramientas/rio-dmh.mjs): una lectura por día y estación. La categoría
-   (normal … desastre) es la que publica la DMH. datos/crecida.json agrega,
-   con fecha y fuente, el pronóstico oficial de picos y la última lectura de
-   prensa cuando es más nueva que la tabla.
+   (normal … desastre) es la que publica la DMH. El pronóstico a 7 días sale
+   del boletín en PDF de la DMH, y el mismo programa compara los niveles de las
+   dos publicaciones («control»). Los récords anteriores están en crecida.json.
    Cada regla tiene su propio cero: los metros no se comparan entre ciudades.
    ===================================================================== */
 const CAT = { normal: ["Normal", "var(--c-normal)"], vigilancia: ["Vigilancia", "var(--c-vigilancia)"], advertencia: ["Advertencia", "var(--c-advertencia)"], critico: ["Crítico", "var(--c-critico)"], desastre: ["Desastre", "var(--c-desastre)"] };
@@ -1716,20 +1728,28 @@ const Rio = {
       }
     }
   },
-  /** Lectura de prensa, sólo si es del mismo día o posterior a la de la tabla. */
-  press(e) { const p = Zonas.data && Zonas.data.lecturaPrensa; return p && p.estacion === e.id && p.fecha >= e.fecha && p.nivel !== e.nivel ? p : null; },
-  peak(e) { const p = Zonas.data && Zonas.data.picos; return p && p.estaciones[e.id] && Date.parse(p.hasta) + 864e5 > Date.now() ? { v: p.estaciones[e.id], p } : null; },
-  prevRecord(e) { const p = Zonas.data && Zonas.data.picos; return (p && p.recordPrevio[e.id]) || null; },
+  /** Pronóstico a 7 días del boletín de la DMH, sólo si es reciente. */
+  peak(e) {
+    const p = this.data.pronostico, v = p && p.estaciones[e.id];
+    return v && Date.now() - Date.parse(p.emitido + "T12:00:00-03:00") < CONFIG.BOLETIN_MAX_DIAS * 864e5 ? { v, p } : null;
+  },
+  prevRecord(e) { const p = Zonas.data && Zonas.data.records; return (p && p.estaciones[e.id]) || null; },
+  /** Resultado de comparar la tabla con las otras publicaciones de la DMH. */
+  control() {
+    const c = this.data.control; if (!c || !(c.comparados + c.categorias)) return "";
+    const n = c.diferencias.length, name = (id) => (this.data.estaciones.find((x) => x.id === id) || {}).nombre || id;
+    if (n) return ` Control automático: ${[...new Set(c.diferencias.map((d) => name(d.id)))].join(", ")} no coincide con otra publicación de la DMH.`;
+    return c.comparados ? ` Control automático: los ${c.comparados} niveles comparados coinciden con el boletín de la DMH del ${isoDay(c.fecha)}.` : "";
+  },
 
   render() {
     if (!this.data) return;
     const E = this.data.estaciones, asu = E.find((x) => x.id === "asuncion"), old = (Date.now() - Date.parse(asu.fecha + "T12:00:00-03:00")) / 864e5 > 2;
-    const pa = this.press(asu);
-    $("#trLevel").textContent = fmtM(pa ? pa.nivel : asu.nivel); $("#trBar").style.background = this.cat(asu)[1];
+    $("#trLevel").textContent = fmtM(asu.nivel); $("#trBar").style.background = this.cat(asu)[1];
     $("#trSub").textContent = `Río en Asunción, ${this.cat(asu)[0].toLowerCase()}`;
-    $("#topRiver").setAttribute("aria-label", `Río Paraguay en Asunción: ${fmtM(pa ? pa.nivel : asu.nivel)}, ${this.label(asu)}. Ver detalle`);
+    $("#topRiver").setAttribute("aria-label", `Río Paraguay en Asunción: ${fmtM(asu.nivel)}, ${this.label(asu)}. Ver detalle`);
 
-    const e = E.find((x) => x.id === this.sel) || asu, pr = this.press(e), pk = this.peak(e), rec = this.prevRecord(e), ch = e.cambioCm;
+    const e = E.find((x) => x.id === this.sel) || asu, dif = ((this.data.control || {}).diferencias || []).find((d) => d.id === e.id), pk = this.peak(e), rec = this.prevRecord(e), ch = e.cambioCm;
     const up = ch > 0 ? `Subió ${ch} cm en un día` : ch < 0 ? `Bajó ${-ch} cm en un día` : "Sin cambios en un día";
     const c = this.cat(e), week = e.serie.length > 7 ? e.nivel - e.serie[e.serie.length - 8][1] : null;
     $("#rioBox").replaceChildren(...[
@@ -1738,16 +1758,18 @@ const Rio = {
         el("div", { class: "lvl", text: fmtM(e.nivel) }),
         el("span", { class: "pill", style: "--c:" + c[1], text: c[0] }),
         el("p", { style: "margin-top:8px", text: up + (week !== null ? `, ${Math.abs(week).toFixed(2).replace(".", ",")} m ${week >= 0 ? "más" : "menos"} que hace una semana.` : ".") }),
-        el("p", { class: "muted", text: `Lectura del ${isoDay(e.fecha)}` + (old ? " (desactualizada)" : "") }))),
-      pr ? el("p", { class: "press" }, el("strong", { text: `Dato más nuevo: ${fmtM(pr.nivel)}` }), ` a las ${pr.hora} del ${isoDay(pr.fecha)}, según `, link(pr.url, pr.fuente), ".") : null,
-      pk ? el("p", {}, el("strong", { text: `Pico más probable: ${pk.v[1].toFixed(1).replace(".", ",")} m` }), ` (entre ${pk.v[0].toFixed(1).replace(".", ",")} y ${pk.v[2].toFixed(1).replace(".", ",")} m) del ${isoDay(pk.p.desde)} al ${isoDay(pk.p.hasta)}. Previsión del ${isoDay(pk.p.emitido)}, `, link(pk.p.url, pk.p.fuente), ".") : null,
+        el("p", { class: "muted" }, org("Oficial"), ` Lectura del ${isoDay(e.fecha)}` + (old ? " (desactualizada)" : "")))),
+      dif ? el("p", { class: "notice", text: dif.tipo === "nivel" ? `Ojo: la tabla de la DMH dice ${fmtM(dif.tabla)} y su boletín del mismo día, ${fmtM(dif.boletin)}.` : "Ojo: la categoría publicada por la DMH no coincide con sus propios umbrales." }) : null,
+      pk ? el("div", { class: "press" }, el("p", {}, el("strong", { text: `Previsto para el ${isoDay(pk.p.hasta)}: ${fmtM(pk.v.previsto)}` }), ` (entre ${pk.v.min.toFixed(2).replace(".", ",")} y ${fmtM(pk.v.max)}). ` + this.trend(e, pk.v)),
+        el("p", { class: "src" }, org("Estimado"), ` por la DMH el ${isoDay(pk.p.emitido)}, en su `, link(pk.p.url, "boletín a 7 días"), ". Es un producto experimental y no cuenta lluvias extremas.")) : null,
       e.serie.length > 2 ? this.chart(e) : null,
       e.serie.length > 2 ? el("details", {}, el("summary", { text: "Ver los datos en tabla" }), el("table", {}, el("tr", {}, el("th", { text: "Día" }), el("th", { text: "Nivel" })), ...[...e.serie].reverse().map(([d, v]) => el("tr", {}, el("td", { text: isoDay(d) }), el("td", { class: "num", text: fmtM(v) }))))) : null].filter(Boolean));
     $("#rioList").replaceChildren(...E.flatMap((x, i) => [i === 0 || this.rio(E[i - 1]) !== this.rio(x) ? el("h3", { class: "sub-title", text: "Río " + this.rio(x) }) : null, el("button", { type: "button", class: "st-row", "aria-pressed": String(x.id === e.id), onclick: () => { this.select(x.id); if (map) map.setView([x.lat, x.lng], Math.max(map.getZoom(), 9)); } },
       el("span", {}, x.nombre, el("small", {}, el("span", { class: "pill", style: "padding:0;background:none;font-size:inherit;font-weight:400;--c:" + this.cat(x)[1], text: this.cat(x)[0] }))),
       el("b", { text: fmtM(x.nivel) }), el("span", { class: "ch", text: x.cambioCm > 0 ? `sube ${x.cambioCm} cm` : x.cambioCm < 0 ? `baja ${-x.cambioCm} cm` : "igual" }))]).filter(Boolean));
-    $("#rioSrc").replaceChildren("Cada regla tiene su propio cero, así que los metros no se comparan entre ciudades. Fuente: ", link(this.data.fuente, "DMH, estaciones convencionales"), `, leído ${ago(Date.parse(this.data.leido))}${this.data.copia ? " (la DMH no respondió en el último intento)" : ""}.`);
+    $("#rioSrc").replaceChildren("Cada regla tiene su propio cero, así que los metros no se comparan entre ciudades. Fuente: ", link(this.data.fuente, "DMH, estaciones convencionales"), `, leído ${ago(Date.parse(this.data.leido))}${this.data.copia ? " (la DMH no respondió en el último intento)" : ""}.` + this.control());
   },
+  trend(e, v) { const d = v.previsto - v.nivel; return d >= 0.05 ? "Subiría." : d <= -0.05 ? "Bajaría." : "Casi sin cambios."; },
   select(id) { this.sel = id; this.render(); $("#body").scrollTop = 0; },
 
   /** La regla hidrométrica: vara pintada cada 10 cm, agua hasta el nivel y marcas de referencia. */
@@ -1755,7 +1777,7 @@ const Rio = {
     const u = e.umbrales, refs = [];
     if (u) refs.push([u[2], "Desastre", "var(--c-desastre)"], [u[0], "Vigilancia", "var(--c-vigilancia)"]);
     if (rec) refs.push([rec[0], `Récord ${rec[1]}`, "var(--fg)"]);
-    if (pk) refs.push([pk.v[1], "Pico previsto", "var(--flood)"]);
+    if (pk) refs.push([pk.v.previsto, "En 7 días", "var(--flood)"]);
     const hi = Math.ceil(Math.max(e.nivel, ...refs.map((r) => r[0])) + 0.4), lo = Math.floor(Math.min(e.nivel, ...(u ? [u[0]] : [e.nivel - 4]), ...e.serie.map((s) => s[1])) - 0.3);
     const H = 214, top = 8, y = (v) => top + ((hi - v) / (hi - lo)) * H, s = [];
     const wy = y(e.nivel);
@@ -1814,14 +1836,16 @@ const Rio = {
    datos/crecida.json se carga a mano: cada calle, ruta o lugar lleva fecha y
    fuente. Si un dato tiene más de 3 días se avisa que pudo cambiar.
    ===================================================================== */
-const ESTADO = { cerrada: "Cerrada", inundada: "Inundada", anunciada: "Corte anunciado", danada: "Puente dañado", afectada: "Con agua" };
+const ESTADO = { dudosa: "Sin confirmar", restringida: "Restringida", cerrada: "Cerrada", inundada: "Inundada", anunciada: "Corte anunciado", danada: "Puente dañado", afectada: "Con agua" };
 const link = (href, text) => (/^https:\/\//.test(href || "") ? el("a", { href, target: "_blank", rel: "noopener", text }) : document.createTextNode(text));
+/** Etiqueta de origen: Oficial, Prensa, Estimado o Usuarios. */
+const org = (t) => el("span", { class: "tag org" + (t === "Estimado" ? " est" : ""), text: t });
 const Zonas = {
   data: null,
   calles() { return (this.data && this.data.calles) || []; },
   days(x) { return Math.floor((Date.now() - Date.parse(x.fecha + "T12:00:00-03:00")) / 864e5); },
   /** Sin noticias hace días: no se borra (podría seguir cortada), pero deja de darse por segura. */
-  old(c) { return this.days(c) > CONFIG.CORTE_VENCE_DIAS; },
+  old(c) { return c.estado === "dudosa" || this.days(c) > CONFIG.CORTE_VENCE_DIAS; },
   estado(c) { return this.old(c) ? "Sin confirmar" : ESTADO[c.estado] || c.estado; },
   async load() {
     try { this.data = await fetchJson(CONFIG.CRECIDA_URL); this.render(); this.renderMap(); Rio.render(); Situation.check(); }
@@ -1829,24 +1853,24 @@ const Zonas = {
   },
   meta(x) {
     const days = this.days(x);
-    return el("p", { class: "src" }, `Dato del ${isoDay(x.fecha)}, `, link(x.url, x.fuente), "." + (days > 3 ? " Pudo haber cambiado." : ""));
+    return el("p", { class: "src" }, org(x.oficial ? "Oficial" : "Prensa"), ` Dato del ${isoDay(x.fecha)}, `, link(x.url, x.fuente), "." + (days > 3 ? " Pudo haber cambiado." : ""));
   },
   render() {
     const d = this.data, r = d.resumen, by = (a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0);
-    $("#zonasSay").replaceChildren(el("strong", { text: r.familias.toLocaleString("es-PY") + " familias afectadas" }), ` en el país al ${isoDay(r.fecha)}, según `, link(r.url, r.fuente), ".");
+    $("#zonasSay").replaceChildren(el("strong", { text: r.familias.toLocaleString("es-PY") + " familias afectadas" }), ` en el país al ${isoDay(r.fecha)}, según `, link(r.url, r.fuente), ". ", org("Prensa"));
     const ver = (x, p, z) => (p ? el("button", { type: "button", class: "btn quiet", "aria-label": "Ver " + x.nombre + " en el mapa", onclick: () => goTo(p[0], p[1], z) }, "Ver") : null);
     const calle = (c) => el("li", {}, el("div", { class: "li-main" }, el("strong", { text: c.nombre }),
       el("p", {}, el("span", { class: "tag" + (!this.old(c) && (c.estado === "cerrada" || c.estado === "inundada") ? " hot" : ""), text: this.estado(c) }), " " + c.ciudad),
-      el("p", { text: this.old(c) ? `El ${isoDay(c.fecha)} figuraba como «${(ESTADO[c.estado] || c.estado).toLowerCase()}». ${c.detalle}` : c.detalle }), this.meta(c)),
+      el("p", { text: this.old(c) && c.estado !== "dudosa" ? `El ${isoDay(c.fecha)} figuraba como «${(ESTADO[c.estado] || c.estado).toLowerCase()}». ${c.detalle}` : c.detalle }), this.meta(c)),
       ver(c, c.punto || (c.linea && c.linea[Math.floor(c.linea.length / 2)]), c.linea ? 15 : 12));
     const sorted = [...d.calles].sort(by), viejas = sorted.filter((c) => this.old(c));
     $("#callesList").replaceChildren(...sorted.filter((c) => !this.old(c)).map(calle),
-      ...(viejas.length ? [el("li", { class: "zone" }, el("h3", { class: "sub-title", text: "Sin confirmar" }), el("p", { class: "muted", text: `Hace más de ${CONFIG.CORTE_VENCE_DIAS} días que no hay datos nuevos. Pueden seguir cortadas: averiguá antes de ir.` })), ...viejas.map(calle)] : []));
+      ...(viejas.length ? [el("li", { class: "zone" }, el("h3", { class: "sub-title", text: "Sin confirmar" }), el("p", { class: "muted", text: `Las fuentes no lo aclaran, o hace más de ${CONFIG.CORTE_VENCE_DIAS} días que no hay datos nuevos. Pueden seguir cortadas: averiguá antes de ir.` })), ...viejas.map(calle)] : []));
     $("#lugaresList").replaceChildren(...[...d.lugares].sort((a, b) => b.gravedad - a.gravedad || by(a, b)).map((c) => el("li", {}, el("div", { class: "li-main" }, el("strong", { text: c.nombre === c.zona ? c.nombre : `${c.nombre}, ${c.zona}` }), el("p", { text: c.detalle }), this.meta(c)), ver(c, c.lat ? [c.lat, c.lng] : null, 13))));
     const f = Object.entries(d.departamentos.familias).sort((a, b) => b[1] - a[1]), mx = f[0][1];
     $("#famBox").replaceChildren(el("h3", { class: "section-title", style: "margin-top:12px", text: "Familias afectadas por zona" }),
       ...f.map(([n, v]) => el("div", { class: "fam" }, n, el("span", {}, el("i", { style: `width:${(v / mx) * 100}%` })), el("b", { text: v.toLocaleString("es-PY") }))),
-      el("p", { class: "src", style: "margin:6px 0 4px" }, `Al ${isoDay(d.departamentos.fecha)}, según `, link(d.departamentos.url, d.departamentos.fuente), ". Los demás departamentos no figuran en esa fuente."));
+      el("p", { class: "src", style: "margin:6px 0 4px" }, `Al ${isoDay(d.departamentos.fecha)}, según `, link(d.departamentos.url, d.departamentos.fuente), `. En total eran ${d.departamentos.total.toLocaleString("es-PY")} familias; esa fuente no detalla los demás departamentos. `, org("Prensa")));
   },
   renderMap() {
     if (!map || !this.data) return;
@@ -1917,7 +1941,7 @@ const Auto = {
       el("ul", { class: "list" }, ...top.map(row)),
       rest.length ? el("details", {}, el("summary", { text: `Ver las otras ${rest.length}` }), el("ul", { class: "list" }, ...rest.map(row))) : "",
       d.sinVer.length ? el("details", {}, el("summary", { text: `Sin datos por nubes (${d.sinVer.length})` }), el("p", { class: "muted", text: d.sinVer.join(", ") + "." })) : "",
-      el("p", { class: "src" }, "Fuente: ", link(d.fuente, "NASA, satélite VIIRS"), `. Imágenes de los últimos 9 días, revisadas ${ago(Date.parse(d.leido))}.`));
+      el("p", { class: "src" }, org("Estimado"), " Fuente: ", link(d.fuente, "NASA, satélite VIIRS"), `. Imágenes de los últimos 9 días, revisadas ${ago(Date.parse(d.leido))}.`));
   },
   renderNews() {
     const d = this.news, box = $("#newsBox");
@@ -1925,7 +1949,7 @@ const Auto = {
     const li = (n) => el("li", {}, el("div", { class: "li-main" }, link(n.url, n.titulo), el("p", { class: "src", text: [n.medio, n.ciudad, ago(Date.parse(n.fecha))].filter(Boolean).join(", ") })));
     const top = d.items.slice(0, 15), rest = d.items.slice(15);
     box.replaceChildren(
-      el("p", { class: "muted", text: `Titulares de los últimos ${d.dias} días sobre la crecida y los raudales. Se eligen solos, por palabras: la app no los verifica.` }),
+      el("p", { class: "muted" }, org("Prensa"), ` Titulares de los últimos ${d.dias} días sobre la crecida y los raudales. Se eligen solos, por palabras: la app no los verifica.`),
       d.items.length ? el("ul", { class: "list" }, ...top.map(li)) : el("div", { class: "empty" }, el("p", { text: "No hay titulares recientes sobre inundaciones." })),
       rest.length ? el("details", {}, el("summary", { text: `Ver ${rest.length} más` }), el("ul", { class: "list" }, ...rest.map(li))) : "",
       el("p", { class: "src", text: `Medios revisados: ${d.medios.join(", ")}${d.fallas.length ? ` (sin respuesta: ${d.fallas.join(", ")})` : ""}. Actualizado ${ago(Date.parse(d.leido))}.` }));
@@ -2429,7 +2453,7 @@ const Official = {
       const fresh = Number.isFinite(t) && Date.now() - t < CONFIG.AVISO_MAX_AGE_H * 3600e3;
       const leido = Date.parse(a.leido);
       const stamp = el("p", { class: "muted", style: "font-size:.8rem;margin:0 0 10px",
-        text: "Revisado por última vez " + (Number.isFinite(leido) ? ago(leido) : "") + ". Fuente: meteorologia.gov.py" });
+        text: "Oficial. Revisado por última vez " + (Number.isFinite(leido) ? ago(leido) : "") + ". Fuente: meteorologia.gov.py" });
       if (!a.vigente) {
         card.classList.add("calm");
         title.textContent = "Aviso meteorológico (DMH)";
